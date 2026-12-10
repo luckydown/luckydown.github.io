@@ -144,7 +144,7 @@ async function startCam(){
   }
 }
 function stopAll(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.pause();vid.removeAttribute('src');vid.srcObject=null;mode=null}
-function resetSes(){ses.t0=performance.now();ses.good=0;ses.tot=0;ses.alerts=0;ses.lastT=0;ses.hist=[]}
+function resetSes(){EM={};sScore=null;viewSide=null;ses.t0=performance.now();ses.good=0;ses.tot=0;ses.alerts=0;ses.lastT=0;ses.hist=[]}
 
 async function loop(){
   if(mode!=='cam'&&mode!=='video')return;
@@ -194,19 +194,19 @@ function analyze(l,W,H){
     const L=(eL.v+sL.v+hL.v)>(eR.v+sR.v+hR.v);
     const e=L?eL:eR,s=L?sL:sR,h=L?hL:hR;
     const neck=fromV(s,e);
-    M.push({k:'neck',n:'Boyun öne eğimi',v:neck,u:'°',s:sc(neck,20,45),d:'Kulak–omuz çizgisinin dikeyle açısı. 20° altı iyi.'});
-    if(h.v>.5){const tr=fromV(h,s);M.push({k:'torso',n:'Gövde eğimi',v:tr,u:'°',s:sc(tr,8,25),d:'Omuz–kalça çizgisinin dikeyle açısı. 8° altı iyi.'})}
+    M.push({k:'neck',n:'Boyun öne eğimi',v:neck,u:'°',g:20,b:45,s:0,d:'Kulak–omuz çizgisinin dikeyle açısı. 20° altı iyi.'});
+    if(h.v>.5){const tr=fromV(h,s);M.push({k:'torso',n:'Gövde eğimi',v:tr,u:'°',g:8,b:25,s:0,d:'Omuz–kalça çizgisinin dikeyle açısı. 8° altı iyi.'})}
     const fh=(e.x-s.x)*(L?-1:1)/torso; // kafanın omuzdan öne çıkması
-    M.push({k:'fwd',n:'Baş öne kayması',v:Math.abs(fh)*100,u:'%',s:sc(Math.abs(fh)*100,10,30),d:'Kulağın omuz hizasından yatay uzaklığı (gövde boyuna oranla).'});
+    M.push({k:'fwd',n:'Baş öne kayması',v:Math.abs(fh)*100,u:'%',g:10,b:30,s:0,d:'Kulağın omuz hizasından yatay uzaklığı (gövde boyuna oranla).'});
   }else{
-    const st=tiltH(sL,sR);M.push({k:'sh',n:'Omuz dengesi',v:st,u:'°',s:sc(st,3,10),d:'İki omuz arasındaki eğim. 3° altı iyi.'});
-    if(eL.v>.5&&eR.v>.5){const ht=tiltH(eL,eR);M.push({k:'head',n:'Baş yana eğimi',v:ht,u:'°',s:sc(ht,4,14),d:'Kulaklar arası çizginin yatayla açısı.'})}
-    const off=Math.abs(n.x-sm.x)/sw*100;M.push({k:'off',n:'Baş merkez kayması',v:off,u:'%',s:sc(off,10,28),d:'Burnun omuz ortasından yana kayması (omuz genişliğine oranla).'});
-    if(hipsVis){const hp=tiltH(hL,hR);M.push({k:'hip',n:'Kalça dengesi',v:hp,u:'°',s:sc(hp,3,9),d:'İki kalça arasındaki eğim.'})}
+    const st=tiltH(sL,sR);M.push({k:'sh',n:'Omuz dengesi',v:st,u:'°',g:3,b:10,s:0,d:'İki omuz arasındaki eğim. 3° altı iyi.'});
+    if(eL.v>.5&&eR.v>.5){const ht=tiltH(eL,eR);M.push({k:'head',n:'Baş yana eğimi',v:ht,u:'°',g:4,b:14,s:0,d:'Kulaklar arası çizginin yatayla açısı.'})}
+    const off=Math.abs(n.x-sm.x)/sw*100;M.push({k:'off',n:'Baş merkez kayması',v:off,u:'%',g:10,b:28,s:0,d:'Burnun omuz ortasından yana kayması (omuz genişliğine oranla).'});
+    if(hipsVis){const hp=tiltH(hL,hR);M.push({k:'hip',n:'Kalça dengesi',v:hp,u:'°',g:3,b:9,s:0,d:'İki kalça arasındaki eğim.'})}
     const neckR=(sm.y-(eL.y+eR.y)/2)/sw;
     if(calib&&calib.neckR&&!calib.side){
       const drop=Math.max(0,(1-neckR/calib.neckR)*100);
-      M.push({k:'slump',n:'Çökme (kalibrasyona göre)',v:drop,u:'%',s:sc(drop,8,25),d:'Kulak–omuz mesafesinin dik duruşa göre kısalması. Kamburlaşınca artar.'});
+      M.push({k:'slump',n:'Çökme (kalibrasyona göre)',v:drop,u:'%',g:8,b:25,s:0,d:'Kulak–omuz mesafesinin dik duruşa göre kısalması. Kamburlaşınca artar.'});
     }
     last={neckR,side};
   }
