@@ -49,7 +49,17 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <style>
 .stage{position:relative;background:#071012;border-radius:22px;overflow:hidden;aspect-ratio:3/4;max-height:74vh;width:100%;box-shadow:0 20px 50px -24px rgba(0,0,0,.5)}
 @media(min-width:881px){.stage{aspect-ratio:4/3}}
-@media(max-width:880px){.stage{border-radius:0;max-height:68vh}}
+@media(max-width:880px){.stage{border-radius:0;max-height:calc(100svh - 96px)}}
+.stage.full{position:fixed;inset:0;z-index:60;width:100vw;height:100svh;max-height:none;border-radius:0;aspect-ratio:auto!important;box-shadow:none}
+body.lock{overflow:hidden}
+.xbtn{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);display:none;min-height:40px;background:rgba(7,16,18,.75);color:#fff;border:0;border-radius:999px;font-size:14px;padding:0 16px;backdrop-filter:blur(6px)}
+.stage.full .xbtn{display:inline-flex}
+.stage.full .tag{top:calc(12px + env(safe-area-inset-top))}.stage.full .ring{top:calc(12px + env(safe-area-inset-top))}
+.hud{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:none;align-items:center;gap:12px;background:rgba(7,16,18,.78);backdrop-filter:blur(6px);color:#fff;border-radius:18px;padding:10px 14px}
+.hud .hc{font-size:clamp(40px,12vw,72px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.hud .hm{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hud .ha{font-size:clamp(20px,6vw,32px);font-weight:800;color:#ffd23f;font-variant-numeric:tabular-nums}
+.hud .ht{font-size:clamp(14px,3.8vw,18px);font-weight:700;line-height:1.25}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:28px;color:#e8f0f0;background:radial-gradient(120% 80% at 50% 30%,#123236 0%,#071012 70%)}
 .ov p{margin:0;max-width:32ch;color:#a9bfc1;font-size:15px}
@@ -63,7 +73,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .cd .c b{position:absolute;inset:0;display:grid;place-items:center;font-size:18px}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .45s}
 .flash.on{opacity:.85;transition:none}
-.bar1{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.bar1{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:560px){.bar1{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:880px){.bar1{padding:0 16px}}
 .bar1 button,.bar1 label.btn{flex-direction:column;gap:2px;min-height:62px;font-size:12px;font-weight:600;padding:6px}
 .bar1 input{position:absolute;opacity:0;width:1px;height:1px}
@@ -76,6 +87,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <span class="tag" id="tag"></span>
   <div class="ring" id="ring"><svg viewBox="0 0 74 74" width="74" height="74"><circle cx="37" cy="37" r="32" fill="rgba(7,16,18,.7)" stroke="rgba(255,255,255,.15)" stroke-width="6"/><circle id="ringArc" cx="37" cy="37" r="32" fill="none" stroke="#0fa39a" stroke-width="6" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="201" transform="rotate(-90 37 37)"/></svg><b id="ringT">–</b></div>
   <div class="cd" id="cd"><div class="c"><svg viewBox="0 0 44 44" width="44" height="44"><circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="4"/><circle id="cdArc" cx="22" cy="22" r="19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 22 22)"/></svg><b id="cdN">5</b></div><span id="cdT">Sabit kal</span></div>
+  <div class="hud" id="hud"><div class="hc" id="hC">0</div><div class="hm"><div class="ha" id="hA">–</div><div class="ht" id="hT">Hazır</div></div></div>
+  <button class="xbtn" id="xFull">Küçült ✕</button>
   <div class="flash" id="flash"></div>
   <div class="ov" id="ov">
     <svg class="fig" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="#0fa39a" stroke-opacity=".25" stroke-width="2" stroke-dasharray="4 6"/><circle cx="60" cy="28" r="9" fill="none" stroke="#0fa39a" stroke-width="3.5"/><path d="M60 37v34M40 48h40M60 71l-13 24M60 71l13 24" stroke="#0fa39a" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M92 20v12M86 26h12" stroke="#e8f0f0" stroke-width="2.5" stroke-linecap="round"/></svg>
@@ -84,6 +97,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   </div>
 </div>
 <div class="bar1">
+  <button id="full"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Tam ekran</button>
+  <button id="lens" disabled><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span id="lensT">Lens</span></button>
   <button id="flip" disabled><svg class="i" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 4v4h-4M4 20v-4h4"/></svg>Çevir</button>
   <button id="cal" disabled><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Kalibre et</button>
   <button id="snd" class="on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path id="sndW" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span id="sndT">Ses açık</span></button>
@@ -265,10 +280,13 @@ async function startCam(){
     $('ovt').textContent='Kamera ve model hazırlanıyor…';
     if(!navigator.mediaDevices?.getUserMedia)throw 0;
     stopAll();
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:720},height:{ideal:960}},audio:false});
+    const vc=devId?{deviceId:{exact:devId},width:{ideal:720},height:{ideal:960}}:{facingMode:facing,width:{ideal:720},height:{ideal:960}};
+    stream=await navigator.mediaDevices.getUserMedia({video:vc,audio:false});
     vid.srcObject=stream;await vid.play();
-    mirror=facing==='user';mode='cam';
-    await initPose();
+    await widen();
+    const fm=stream.getVideoTracks()[0].getSettings?.().facingMode;if(fm)facing=fm==='user'?'user':'environment';
+    mirror=facing==='user';mode='cam';wake();
+    await initPose();if(lensNote)msg(lensNote);
     $('ov').style.display='none';$('flip').disabled=false;$('cal').disabled=false;
     chip('Canlı','var(--ok)');resetSes();loop();
   }catch(e){
@@ -298,7 +316,37 @@ $('file').addEventListener('change',async e=>{
   e.target.value='';
 });
 $('start').onclick=startCam;
-$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';startCam()};
+$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';devId=null;autoWide=true;startCam()};
+// --- geniş görüş: en düşük zoom ve geniş açı lensi ---
+let lensNote='',devId=null,autoWide=true,lenses=[],wakeL=null;
+const WIDE=/ultra|geniş|genis|0[.,]5|wide/i;
+async function widen(){
+  const tr=stream.getVideoTracks()[0];let note='';
+  try{const c=tr.getCapabilities?.();if(c&&c.zoom&&c.zoom.min<(tr.getSettings().zoom??1)){await tr.applyConstraints({advanced:[{zoom:c.zoom.min}]});note='Zoom en geniş ayara ('+c.zoom.min+'×) alındı.'}}catch(e){}
+  try{
+    lenses=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+    const cur=tr.getSettings().deviceId,curL=lenses.find(d=>d.deviceId===cur);
+    $('lens').disabled=lenses.length<2;
+    const back=lenses.filter(d=>!/front|ön|user|facetime/i.test(d.label));
+    const uw=back.find(d=>WIDE.test(d.label));
+    if(autoWide&&facing==='environment'&&uw&&uw.deviceId!==cur){autoWide=false;devId=uw.deviceId;stopTracks();return startCamInner()}
+    $('lensT').textContent=curL&&WIDE.test(curL.label)?'Geniş lens':'Lens';
+    if(curL&&curL.label)note=(note?note+' ':'')+'Kamera: '+curL.label+'.';
+  }catch(e){}
+  if(facing==='user')note+=' İpucu: arka kamera genelde daha geniş açılıdır; "Çevir" ile dene.';
+  lensNote=note.trim();if(lensNote)msg(lensNote);
+}
+function stopTracks(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+async function startCamInner(){
+  stream=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:devId},width:{ideal:720},height:{ideal:960}},audio:false});
+  vid.srcObject=stream;await vid.play();await widen();
+}
+$('lens').onclick=()=>{if(lenses.length<2)return;const cur=stream?.getVideoTracks()[0].getSettings().deviceId;const i=lenses.findIndex(d=>d.deviceId===cur);devId=lenses[(i+1)%lenses.length].deviceId;autoWide=false;startCam()};
+async function wake(){try{if('wakeLock' in navigator&&!wakeL){wakeL=await navigator.wakeLock.request('screen');wakeL.addEventListener('release',()=>{wakeL=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode==='cam')wake()});
+function setFull(on){$('stage').classList.toggle('full',on);document.body.classList.toggle('lock',on)}
+$('full').onclick=()=>setFull(!$('stage').classList.contains('full'));
+$('xFull').onclick=()=>setFull(false);
 $('cal').onclick=()=>{if(last&&!last.side){calib=last;msg('Kalibre edildi: bu duruş senin "dik" referansın.')}else msg('Kalibrasyon için karşıdan, dik otururken bas.')};
 $('snd').onclick=e=>{soundOn=!soundOn;audio();const b=$('snd');b.classList.toggle('on',soundOn);b.setAttribute('aria-pressed',soundOn);$('sndT').textContent=soundOn?'Ses açık':'Ses kapalı';$('sndW').style.display=soundOn?'':'none'};
 
@@ -387,11 +435,11 @@ const CON=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,2
 let uiT=0;
 function onRes(r){
   const img=r.image,W=img.width||img.videoWidth,H=img.height||img.videoHeight;
-  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;$('stage').style.aspectRatio=W+'/'+H}
   ctx.save();if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}
   ctx.drawImage(img,0,0,W,H);
   const l=r.poseLandmarks,now=performance.now();
-  if(appMode==='fit'){fitFrame(l,W,H,now);return}
+  if(appMode==='fit'){fitFrame(l,W,H,now);hudSync();return}
   if(!l){ctx.restore();lastA=null;$('tag').style.display='block';$('tag').textContent='Kişi bulunamadı';hideCd();still.since=0;still.prev=null;return}
   const A=analyze(l,W,H),c=col(A.score);lastA=A;
   ctx.lineWidth=Math.max(3,W/150);ctx.lineCap='round';ctx.strokeStyle=c;
@@ -529,7 +577,8 @@ function renderExs(){$('exs').innerHTML=Object.entries(EX).map(([k,e])=>`<button
 function resetSet(){Object.assign(FS,{reps:[],phase:'rest',ext:null,ema:null,hold:0,holdGood:0,lastT:0,issues:new Set()});$('fCnt').textContent='0';$('fFull').textContent='0';$('fAng').textContent='–';$('fSum').textContent='';$('fReps').innerHTML='<p class="empty">Henüz tekrar yok.</p>';$('fFb').textContent=EX[ex].free?'Eklem açıları görüntüde canlı yazılır.':EX[ex].n+': kameraya '+EX[ex].v+' dur ve başla.'}
 $('exs').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;ex=b.dataset.ex;renderExs();resetSet()});
 $('fReset').onclick=resetSet;
-function setApp(m){appMode=m;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('sel',b.dataset.app===m));$('pPanel').hidden=m!=='posture';$('fPanel').hidden=m!=='fit';$('cd').style.display='none';$('ring').style.display='none';
+function hudSync(){$('hud').style.display='flex';$('hC').textContent=$('fCnt').textContent;$('hA').textContent=$('fAng').textContent;$('hT').textContent=$('fFb').textContent;$('hT').style.color=$('fFb').style.color==='var(--bad)'?'#ff8a80':''}
+function setApp(m){appMode=m;$('hud').style.display='none';document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('sel',b.dataset.app===m));$('pPanel').hidden=m!=='posture';$('fPanel').hidden=m!=='fit';$('cd').style.display='none';$('ring').style.display='none';
   if(m==='fit'){renderExs();resetSet();$('ovt').textContent='Hareketi listeden seç. Telefonu sabitle, tüm vücudun kadraja girsin; her tekrar otomatik sayılır.'}else{$('ovt').textContent=ovPost}}
 const ovPost=$('ovt').textContent;
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setApp(b.dataset.app));
