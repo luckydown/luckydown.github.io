@@ -73,7 +73,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="flash" id="flash"></div>
   <div class="ov" id="ov">
     <svg class="fig" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="#0fa39a" stroke-opacity=".25" stroke-width="2" stroke-dasharray="4 6"/><circle cx="60" cy="28" r="9" fill="none" stroke="#0fa39a" stroke-width="3.5"/><path d="M60 37v34M40 48h40M60 71l-13 24M60 71l13 24" stroke="#0fa39a" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M92 20v12M86 26h12" stroke="#e8f0f0" stroke-width="2.5" stroke-linecap="round"/></svg>
-    <p id="ovt">Telefonu sabitle, tüm üst gövden görünsün. 5 saniye kıpırdamadan durduğunda o açının fotoğrafı kendiliğinden çekilir.</p>
+    <p id="ovt">Telefonu omuz yüksekliğinde, dik ve sabit koy; 1,5–3 m uzaklaş. Önce karşıdan, sonra tam yandan dur — her açıda 5 saniye kıpırdamazsan fotoğraf kendiliğinden çekilir.</p>
     <button class="go" id="start">Kamerayı başlat</button>
   </div>
 </div>
@@ -97,6 +97,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .score b{font-size:56px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 .score .st{font-weight:700;font-size:17px}
 .score .vw{color:var(--mut);font-size:14px}
+.qn{display:none;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--warn) 14%,transparent);font-size:14px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:11px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0;padding-top:2px}
 .row .v{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -121,7 +122,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #spark{width:100%;height:56px;display:block;margin-top:10px}
 ul.tips{margin:0;padding-left:20px}ul.tips li{margin:5px 0;font-size:15px}
 </style>
-  <div class="card"><div class="score"><b id="sc">–</b><div><div class="st" id="st">Henüz ölçüm yok</div><div class="vw" id="view">Görünüm: –</div></div></div></div>
+  <div class="card"><div class="score"><b id="sc">–</b><div><div class="st" id="st">Henüz ölçüm yok</div><div class="vw" id="view">Görünüm: –</div></div></div><p class="qn" id="qn"></p></div>
   <div class="card"><div class="hd"><h2>Çekilen pozlar</h2><span id="shotN">0</span></div><div id="shots"><p class="empty">5 saniye sabit durduğunda çekilen fotoğraflar, ölçümleriyle birlikte burada birikir. Hem karşıdan hem yandan birer poz al.</p></div></div>
   <div class="card"><h2>Canlı ölçümler</h2><div id="metrics"><p class="empty">Kamera seni görünce açılar burada belirir.</p></div></div>
   <div class="card"><h2>Bu oturum</h2>
@@ -129,6 +130,59 @@ ul.tips{margin:0;padding-left:20px}ul.tips li{margin:5px 0;font-size:15px}
     <svg id="spark" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
   </div>
   <div class="card"><h2>Öneriler</h2><ul class="tips" id="tips"><li>Telefonu göz hizasına yakın bir yere sabitle.</li><li>Yan profil: kulak, omuz ve kalça görünsün. Karşıdan: baş ve iki omuz görünsün.</li></ul></div>
+  <div class="card ref">
+<style>
+.ref h3{font-size:15px;margin:16px 0 6px}
+.ref table{width:100%;border-collapse:collapse;font-size:13px}
+.ref th,.ref td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ref th:first-child,.ref td:first-child{text-align:left;white-space:normal}
+.ref thead th{border-top:0;color:var(--mut);font-weight:600}
+.ref .scroll{overflow-x:auto}
+.ref ol,.ref ul{margin:0;padding-left:20px;font-size:14px}.ref li{margin:5px 0}
+.ref .note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.ref a{color:var(--ac)}
+.ref details summary{cursor:pointer;font-weight:700;min-height:32px}
+</style>
+    <h2>Referans değerler</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Ölçüm</th><th>Normal</th><th>Hafif</th><th>Orta</th><th>Belirgin</th></tr></thead>
+      <tbody>
+        <tr><td>Boyun öne eğimi (yan)</td><td>&lt;12°</td><td>12–25°</td><td>25–40°</td><td>≥40°</td></tr>
+        <tr><td>Boyun bükülmesi, gövdeye göre (yan)</td><td>&lt;10°</td><td>10–20°</td><td>20–35°</td><td>≥35°</td></tr>
+        <tr><td>Gövde öne eğimi (yan)</td><td>&lt;10°</td><td>10–20°</td><td>20–45°</td><td>≥45°</td></tr>
+        <tr><td>Omuz eğimi (ön)</td><td>&lt;2°</td><td>2–4°</td><td>4–7°</td><td>≥7°</td></tr>
+        <tr><td>Baş yana eğimi (ön)</td><td>&lt;3°</td><td>3–6°</td><td>6–10°</td><td>≥10°</td></tr>
+        <tr><td>Kalça eğimi (ön)</td><td>&lt;2°</td><td>2–4°</td><td>4–7°</td><td>≥7°</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Boyun eğimi seviyeleri kulak–omuz çizgisiyle yapılan bir tarama çalışmasından; boyun ve gövde bükülmesi RULA ergonomi yönteminin açı aralıklarından; omuz ve baş değerleri sağlıklı yetişkinlerin fotoğraf ölçümlerinden alındı. Klinikte kullanılan kraniovertebral açı (CVA, normalde ~50° üstü) C7 omurunu ister; kamera C7'yi göremediği için burada omuz noktası kullanılıyor ve iki değer birebir aynı değil.</p>
+    <h3>Doğru ölçüm için</h3>
+    <ol>
+      <li>Telefonu sabitle (bir yere daya ya da tripod); elde tutma.</li>
+      <li>Telefon dik ve yere paralel dursun; eğik telefon tüm açıları aynı miktarda kaydırır.</li>
+      <li>Kamera yaklaşık omuz yüksekliğinde, 1,5–3 m uzakta olsun.</li>
+      <li>Yan ölçümde kameraya tam yan dön; karşıdan ölçümde yüzün ve gövden kameraya dönük olsun.</li>
+      <li>Bol kıyafet ve uzun saç omuz ve kulak noktalarını saklar; vücudunu belli eden giysi giy, saçını topla.</li>
+      <li>Kasıtlı dikleşme; her zamanki rahat duruşunu ölç. Karşılaştırma için hep aynı yer, ışık ve mesafeyi kullan.</li>
+    </ol>
+    <h3>Bilmen gerekenler</h3>
+    <ul>
+      <li>Tek kameralı yapay zekâ ölçümleri işaretleyicili laboratuvar sistemlerinden ortalama birkaç derece, bazı hareketlerde 8–10° sapabilir. Sonuçları tıbbi tanı değil, kendi duruşunu zaman içinde karşılaştırma aracı olarak kullan.</li>
+      <li>5° civarındaki değişimler ölçüm hatası içinde kalabilir; gerçek gelişmeyi birkaç ölçümün ortalamasında ara.</li>
+      <li>Hafif omuz ve baş asimetrisi sağlıklı insanlarda da çok yaygındır; tek başına sorun anlamına gelmez.</li>
+      <li>Duruşu ne kadar süre koruduğun da önemli: bir dakikadan uzun sabit kalınan duruşlar ergonomide ek yük sayılır. Uyarı bu yüzden 30 saniye süren zorlayıcı duruşta çalar.</li>
+      <li>Ağrı, uyuşma ya da karıncalanma varsa bir fizyoterapist veya doktora görün.</li>
+    </ul>
+    <details><summary>Kaynaklar</summary><ul>
+      <li><a href="https://www.mdpi.com/2075-4418/14/4/394">Boyun öne eğim açısı (FNTA) seviyeleri — Diagnostics, 2024</a></li>
+      <li><a href="https://www.ergocenter.ncsu.edu/wp-content/uploads/sites/18/2020/07/RULA-Scoring-Sheet-2020.pdf">RULA puanlama formu — NC State Ergonomics Center</a></li>
+      <li><a href="https://www.hse.gov.uk/msd/uld/art/awkpostures.htm">Zorlayıcı duruşlar — UK HSE</a></li>
+      <li><a href="https://doi.org/10.1016/s0003-9993(97)90335-x">160 sağlıklı yetişkinde baş ve omuz duruşu — Raine &amp; Twomey, 1997</a></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5446097">Fotoğrafla üst gövde postür açıları — literatür derlemesi, 2017</a></li>
+      <li><a href="https://spine-health.com/conditions/neck-pain/how-measure-and-fix-forward-head-posture">Kraniovertebral açı ve öne baş duruşu — Spine-health</a></li>
+      <li><a href="https://www.mdpi.com/2076-3417/13/6/3910">Akıllı telefonla CVA ölçümünün güvenilirliği — Applied Sciences, 2023</a></li>
+    </ul></details>
+  </div>
 </aside>
 </main>
 <video id="vid" playsinline muted style="display:none"></video>
@@ -210,37 +264,66 @@ const ang=(a,b)=>deg(Math.atan2(b.y-a.y,b.x-a.x));
 const tiltH=(a,b)=>{let t=Math.abs(ang(a,b));return t>90?180-t:t};
 const fromV=(a,b)=>deg(Math.atan2(Math.abs(b.x-a.x),Math.abs(b.y-a.y)));
 
+// Eşikler: [normal üst sınırı, hafif, orta] — üstü "belirgin". Kaynaklar sayfadaki Referans bölümünde.
+const DEF={
+ fnta:{n:'Boyun öne eğimi',u:'°',t:[12,25,40],w:2,d:'Kulak–omuz çizgisinin dikeyle açısı (FNTA). Normal <12°, hafif 12–25°, orta 25–40°, belirgin ≥40°.'},
+ rneck:{n:'Boyun bükülmesi (gövdeye göre)',u:'°',t:[10,20,35],w:1.5,d:'Başın gövdeye göre öne bükülmesi. RULA: 0–10° en iyi, 10–20° orta, >20° yüksek risk.'},
+ trunk:{n:'Gövde öne eğimi',u:'°',t:[10,20,45],w:2,d:'Omuz–kalça çizgisinin dikeyle açısı. RULA ve HSE: 20° üstü öne eğilme zorlayıcı kabul edilir. Geriye yaslanma sayılmaz.'},
+ sh:{n:'Omuz eğimi',u:'°',t:[2,4,7],w:1,d:'İki omuz çizgisinin yatayla açısı. Sağlıklı yetişkinlerde ortalama yaklaşık 1°.'},
+ head:{n:'Baş yana eğimi',u:'°',t:[3,6,10],w:1,d:'Kulaklar arası çizginin yatayla açısı. Sağlıklı yetişkinlerde ortalama ~0°.'},
+ off:{n:'Baş merkez kayması',u:'%',t:[8,15,25],w:1,d:'Burnun omuz ortasından yana kayması (omuz genişliğine oranla).'},
+ hip:{n:'Kalça eğimi',u:'°',t:[2,4,7],w:.5,d:'İki kalça çizgisinin yatayla açısı. Oturuşta ağırlığın eşit dağılımı.'},
+ slump:{n:'Çökme (kalibrasyona göre)',u:'%',t:[8,15,25],w:2,d:'Kulak–omuz mesafesinin kalibre ettiğin dik duruşa göre kısalması.'}
+};
+const LV=['Normal','Hafif','Orta','Belirgin'];
+function grade(v,t){
+  if(v<t[0])return{lv:0,s:Math.round(100-20*v/t[0])};
+  if(v<t[1])return{lv:1,s:Math.round(80-30*(v-t[0])/(t[1]-t[0]))};
+  if(v<t[2])return{lv:2,s:Math.round(50-30*(v-t[1])/(t[2]-t[1]))};
+  return{lv:3,s:Math.max(0,Math.round(20-20*(v-t[2])/(t[2]*.5)))};
+}
 function analyze(l,W,H){
   const n=P(l,0,W,H),eL=P(l,7,W,H),eR=P(l,8,W,H),sL=P(l,11,W,H),sR=P(l,12,W,H),hL=P(l,23,W,H),hR=P(l,24,W,H);
   const sw=Math.hypot(sL.x-sR.x,sL.y-sR.y)||1;
   const sm={x:(sL.x+sR.x)/2,y:(sL.y+sR.y)/2},hm={x:(hL.x+hR.x)/2,y:(hL.y+hR.y)/2};
   const hipsVis=hL.v>.5&&hR.v>.5;
-  const torso=hipsVis?Math.hypot(sm.x-hm.x,sm.y-hm.y):sw*1.6;
+  const dS=(s,h)=>s.v>.5&&h.v>.5?Math.hypot(s.x-h.x,s.y-h.y):0;
+  const eBest=eL.v>eR.v?eL:eR,sBest=sL.v>sR.v?sL:sR;
+  const torso=hipsVis?Math.hypot(sm.x-hm.x,sm.y-hm.y):Math.max(dS(sL,hL),dS(sR,hR))||Math.hypot(eBest.x-sBest.x,eBest.y-sBest.y)*2.6||sw*1.6;
   const rt=sw/torso;
   if(viewSide===null||mode==='img')viewSide=rt<.42;else if(viewSide&&rt>.5)viewSide=false;else if(!viewSide&&rt<.36)viewSide=true;
-  const side=viewSide,M=[];let okVis;
+  const side=viewSide,R={};let okVis,q='iyi',qn='';
   if(side){
     const L=(eL.v+sL.v+hL.v)>(eR.v+sR.v+hR.v);
     const e=L?eL:eR,s=L?sL:sR,h=L?hL:hR;okVis=e.v>.5&&s.v>.5;
-    M.push({k:'neck',n:'Boyun öne eğimi',v:fromV(s,e),u:'°',g:20,b:45,d:'Kulak–omuz çizgisinin dikeyle açısı. 20° altı iyi.'});
-    if(h.v>.5)M.push({k:'torso',n:'Gövde eğimi',v:fromV(h,s),u:'°',g:8,b:25,d:'Omuz–kalça çizgisinin dikeyle açısı. 8° altı iyi.'});
-    M.push({k:'fwd',n:'Baş öne kayması',v:Math.abs(e.x-s.x)/torso*100,u:'%',g:10,b:30,d:'Kulağın omuz hizasından yatay uzaklığı (gövde boyuna oranla).'});
+    const dir=n.v>.5?Math.sign(n.x-e.x)||1:1; // yüzün baktığı yön
+    const neck=deg(Math.atan2((e.x-s.x)*dir,s.y-e.y));
+    R.fnta=Math.max(0,neck);
+    if(h.v>.5){const tr=deg(Math.atan2((s.x-h.x)*dir,h.y-s.y));R.trunk=Math.max(0,tr);R.rneck=Math.max(0,neck-tr)}
+    if(rt>.3){q='orta';qn='Tam yandan değilsin; açılar sapabilir. Kameraya tam yan dön.'}
+    if(h.v<=.5){qn=qn||'Kalça görünmüyor; gövde eğimi ölçülemiyor. Biraz uzaklaş.'}
     last={side:true};
   }else{
     okVis=sL.v>.5&&sR.v>.5&&n.v>.5;
-    M.push({k:'sh',n:'Omuz dengesi',v:tiltH(sL,sR),u:'°',g:3,b:10,d:'İki omuz arasındaki eğim. 3° altı iyi.'});
-    if(eL.v>.5&&eR.v>.5)M.push({k:'head',n:'Baş yana eğimi',v:tiltH(eL,eR),u:'°',g:4,b:14,d:'Kulaklar arası çizginin yatayla açısı.'});
-    M.push({k:'off',n:'Baş merkez kayması',v:Math.abs(n.x-sm.x)/sw*100,u:'%',g:10,b:28,d:'Burnun omuz ortasından yana kayması (omuz genişliğine oranla).'});
-    if(hipsVis)M.push({k:'hip',n:'Kalça dengesi',v:tiltH(hL,hR),u:'°',g:3,b:9,d:'İki kalça arasındaki eğim.'});
+    R.sh=tiltH(sL,sR);
+    if(eL.v>.5&&eR.v>.5){
+      R.head=tiltH(eL,eR);
+      const ed=Math.abs(eL.x-eR.x)||1,yaw=Math.abs(n.x-(eL.x+eR.x)/2)/ed;
+      if(yaw>.22){q='orta';qn='Yüzün kameraya tam dönük değil; baş ölçümleri sapabilir.'}
+    }
+    R.off=Math.abs(n.x-sm.x)/sw*100;
+    if(hipsVis)R.hip=tiltH(hL,hR);
     const neckR=(sm.y-(eL.y+eR.y)/2)/sw;
-    if(calib&&calib.neckR){const drop=Math.max(0,(1-neckR/calib.neckR)*100);M.push({k:'slump',n:'Çökme (kalibrasyona göre)',v:drop,u:'%',g:8,b:25,d:'Kulak–omuz mesafesinin dik duruşa göre kısalması.'})}
+    if(calib&&calib.neckR)R.slump=Math.max(0,(1-neckR/calib.neckR)*100);
     last={neckR,side:false};
   }
-  const a=mode==='img'?1:.12;
-  M.forEach(m=>{const k=(side?'s':'f')+m.k;EM[k]=EM[k]==null||mode==='img'?m.v:EM[k]+a*(m.v-EM[k]);m.v=EM[k];m.s=sc(m.v,m.g,m.b)});
-  let tot=0,wt=0;M.forEach(m=>{const w=m.k==='neck'||m.k==='slump'||m.k==='torso'?2:1;tot+=m.s*w;wt+=w});
+  const vis=[n,eL,eR,sL,sR].map(p=>p.v),mv=vis.reduce((a,b)=>a+b)/vis.length;
+  if(mv<.6&&q==='iyi'){q='düşük';qn='Işık az ya da vücudun kısmen görünüyor.'}
+  const a=mode==='img'?1:.12,M=[];
+  for(const k in R){const ek=(side?'s':'f')+k;EM[ek]=EM[ek]==null||mode==='img'?R[k]:EM[ek]+a*(R[k]-EM[ek]);const D=DEF[k],G=grade(EM[ek],D.t);M.push({k,n:D.n,u:D.u,d:D.d,w:D.w,v:EM[ek],s:G.s,lv:G.lv})}
+  let tot=0,wt=0;M.forEach(m=>{tot+=m.s*m.w;wt+=m.w});
   const raw=wt?tot/wt:null;if(raw!=null)sScore=sScore==null||mode==='img'?raw:sScore+.15*(raw-sScore);
-  return {side,M,score:sScore==null?0:Math.round(sScore),okVis,scale:torso};
+  return {side,M,score:sScore==null?0:Math.round(sScore),okVis,scale:torso,q,qn};
 }
 
 // hareketsizlik: ana noktaların saniyedeki hareketi, gövde boyuna oranla
@@ -273,7 +356,7 @@ function onRes(r){
   if(mode==='cam'||mode==='video'){
     if(ses.lastT){const dt=Math.min(now-ses.lastT,500);ses.tot+=dt;if(A.score>=70)ses.good+=dt}
     ses.lastT=now;
-    if(A.score<40){if(!badSince)badSince=now;if(now-badSince>8000&&now-lastBeep>20000){lastBeep=now;ses.alerts++;tone(520,.5);msg('8 saniyedir kötü duruş — dikleş!')}}else badSince=0;
+    if(A.score<50){if(!badSince)badSince=now;if(now-badSince>30000&&now-lastBeep>60000){lastBeep=now;ses.alerts++;tone(520,.5);msg('30 saniyedir zorlayıcı duruştasın — dikleş ya da pozisyon değiştir.')}}else badSince=0;
     autoShot(A,l,W,H,now);
   }
   if(now-uiT>220||mode==='img'){uiT=now;ui(A)}
@@ -286,7 +369,7 @@ function autoShot(A,l,W,H,now){
     if(still.v>MOVE_V||now-still.coolT>15000){still.cool=false;still.since=0}
     else{$('cd').style.display='flex';$('cdN').textContent='✓';$('cdArc').style.strokeDashoffset=0;$('cdT').textContent='Çekildi · yeni poz için hareket et';return}
   }
-  if(!A.okVis){still.since=0;$('cd').style.display='flex';$('cdN').textContent='!';$('cdArc').style.strokeDashoffset=119.4;$('cdT').textContent=A.side?'Kulak ve omuz görünsün':'Baş ve iki omuz görünsün';return}
+  if(!A.okVis||A.q==='düşük'){still.since=0;$('cd').style.display='flex';$('cdN').textContent='!';$('cdArc').style.strokeDashoffset=119.4;$('cdT').textContent=A.side?'Kulak ve omuz görünsün':'Baş ve iki omuz görünsün';return}
   if(still.v<STILL_V){if(!still.since){still.since=now;still.lastSec=6}}else still.since=0;
   $('cd').style.display='flex';
   if(!still.since){$('cdN').textContent='5';$('cdArc').style.strokeDashoffset=119.4;$('cdT').textContent='Kıpırdamadan dur';return}
@@ -300,7 +383,7 @@ function autoShot(A,l,W,H,now){
 function capture(A){
   let url;try{url=cv.toDataURL('image/jpeg',.85)}catch(e){msg('Fotoğraf alınamadı.');return}
   const d=new Date();
-  shots.unshift({url,side:A.side,score:A.score,M:A.M.map(m=>({n:m.n,v:m.v,u:m.u,s:m.s})),t:d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
+  shots.unshift({url,side:A.side,score:A.score,M:A.M.map(m=>({n:m.n,v:m.v,u:m.u,s:m.s,lv:m.lv})),t:d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
   if(shots.length>12)shots.pop();
   const f=$('flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')));
   tone(1320,.15,.12);
@@ -311,7 +394,7 @@ function capture(A){
 function renderShots(){
   $('shotN').textContent=shots.length?shots.length+' poz':'0';
   if(!shots.length){$('shots').innerHTML='<p class="empty">Henüz poz yok.</p>';return}
-  $('shots').innerHTML='<div class="shots">'+shots.map((s,i)=>`<div class="shot"><img src="${s.url}" alt="${s.side?'Yan':'Ön'} poz"><div class="m"><div class="t"><span>${s.side?'Yan profil':'Karşıdan'}</span><b style="color:${col(s.score)}">${s.score}</b></div><ul>${s.M.slice(0,3).map(m=>`<li><span>${esc(m.n)}</span><span style="color:${col(m.s)}">${m.v.toFixed(m.u==='°'?1:0)}${m.u}</span></li>`).join('')}</ul><div class="a"><a href="${s.url}" download="postur-${s.side?'yan':'on'}-${i+1}.jpg">İndir</a><button data-del="${i}">Sil</button></div></div></div>`).join('')+'</div>';
+  $('shots').innerHTML='<div class="shots">'+shots.map((s,i)=>`<div class="shot"><img src="${s.url}" alt="${s.side?'Yan':'Ön'} poz"><div class="m"><div class="t"><span>${s.side?'Yan profil':'Karşıdan'}</span><b style="color:${col(s.score)}">${s.score}</b></div><ul>${s.M.slice(0,3).map(m=>`<li><span>${esc(m.n)}</span><span style="color:${col(m.s)}">${m.v.toFixed(m.u==='°'?1:0)}${m.u} ${LV[m.lv]}</span></li>`).join('')}</ul><div class="a"><a href="${s.url}" download="postur-${s.side?'yan':'on'}-${i+1}.jpg">İndir</a><button data-del="${i}">Sil</button></div></div></div>`).join('')+'</div>';
 }
 $('shots').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){shots.splice(+b.dataset.del,1);renderShots()}});
 
@@ -320,19 +403,19 @@ function ui(A){
   const s=A.score,c=col(s);
   $('sc').textContent=s;$('sc').style.color=c;
   $('st').textContent=s>=70?'Duruş iyi':s>=40?'Dikkat: duruş bozuluyor':'Kötü duruş';
-  $('view').textContent='Görünüm: '+(A.side?'yan profil':'karşıdan')+(calib&&!A.side?' · kalibreli':'');
+  $('view').textContent='Görünüm: '+(A.side?'yan profil':'karşıdan')+(calib&&!A.side?' · kalibreli':'')+' · güvenilirlik: '+A.q;$('qn').textContent=A.qn;$('qn').style.display=A.qn?'block':'none';
   $('ring').style.display='block';$('ringT').textContent=s;$('ringArc').style.stroke=c;$('ringArc').style.strokeDashoffset=(201*(1-s/100)).toFixed(1);
   $('tag').style.display='block';$('tag').textContent=A.side?'Yan profil':'Karşıdan';
-  $('metrics').innerHTML=A.M.map(m=>`<div class="row"><span>${m.n}</span><span class="v" style="color:${col(m.s)}">${m.v.toFixed(m.u==='°'?1:0)}${m.u}</span><div class="meter"><i style="width:${m.s}%;background:${col(m.s)}"></i></div><small>${m.d}</small></div>`).join('');
-  const T=[],g=k=>A.M.find(m=>m.k===k);
-  if(g('neck')?.s<70||g('fwd')?.s<70)T.push('Çeneni hafifçe geri çek; kulakların omuzlarının üstüne gelsin.','Ekranı göz hizasına kaldır; telefona bakarken başını değil telefonu yükselt.');
-  if(g('torso')?.s<70)T.push('Kalçanı sandalyenin en arkasına yasla, belini sırtlığa daya.');
-  if(g('sh')?.s<70)T.push('Omuzlarını kaldırıp geriye ve aşağı bırak; iki tarafı eşitle.');
-  if(g('head')?.s<70||g('off')?.s<70)T.push('Başını ortala; ekranın tam karşısında otur.');
-  if(g('hip')?.s<70)T.push('Ağırlığını iki kalçana eşit dağıt, bacak bacak üstüne atma.');
-  if(g('slump')?.s<70)T.push('Göğüs kafesini hafifçe kaldır, omuz başlarını geriye aç.');
+  $('metrics').innerHTML=A.M.map(m=>`<div class="row"><span>${m.n}</span><span class="v" style="color:${col(m.s)}">${m.v.toFixed(m.u==='°'?1:0)}${m.u} · ${LV[m.lv]}</span><div class="meter"><i style="width:${m.s}%;background:${col(m.s)}"></i></div><small>${m.d}</small></div>`).join('');
+  const T=[],g=k=>A.M.find(m=>m.k===k),bad=k=>(g(k)?.lv??0)>=1;
+  if(bad('fnta')||bad('rneck'))T.push('Çeneni hafifçe geri çek (çene içe), kulakların omuz hizasına gelsin.','Ekranın üst kenarını göz hizasına getir; telefonu başını eğmek yerine yukarı kaldır.');
+  if(bad('trunk'))T.push('Kalçanı sandalyenin en arkasına yasla, sırtını sırtlığa ver; klavye ve ekranı kendine yaklaştır.');
+  if(bad('sh'))T.push('Omuzlarını kaldırıp geriye ve aşağı bırak; çantayı hep aynı omzunda taşıma.');
+  if(bad('head')||bad('off'))T.push('Ekranın tam karşısında otur; başını ortala.');
+  if(bad('hip'))T.push('Ağırlığını iki kalçana eşit ver, bacak bacak üstüne atmayı azalt.');
+  if(bad('slump'))T.push('Göğüs kafesini hafifçe kaldır, omuz başlarını aç.');
   if(!A.side&&!calib)T.push('Masa başındaysan dik otur ve "Kalibre et"e bas; çökme ölçümü açılır.');
-  if(!T.length)T.push('Harika, böyle devam. Her 30–45 dakikada bir kalkıp 1–2 dakika hareket et.');
+  if(!T.length)T.push('Duruşun normal aralıkta. Yine de 30–45 dakikada bir kalkıp 1–2 dakika hareket et; en iyi duruş bir sonraki duruştur.');
   $('tips').innerHTML=T.map(t=>`<li>${t}</li>`).join('');
   if(mode==='cam'||mode==='video'){
     $('tTot').textContent=fmt(ses.tot);$('tGood').textContent=ses.tot>2000?Math.round(ses.good/ses.tot*100)+'%':'–';$('tAl').textContent=ses.alerts;
