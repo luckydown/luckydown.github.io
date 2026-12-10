@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hava gitarı</title>
+<style>
+:root{--bg:#120c08;--ink:#f6ead8;--acc:#ff7a2f;--mut:#b49a7c}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#stage{position:fixed;inset:0}
+video,canvas#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+video{opacity:.55}
+#mid{position:absolute;top:0;bottom:0;left:50%;width:2px;background:repeating-linear-gradient(var(--acc) 0 10px,transparent 10px 20px);opacity:.5}
+.lab{position:absolute;top:calc(env(safe-area-inset-top) + 10px);font-size:13px;color:var(--mut);background:#0009;padding:4px 10px;border-radius:20px}
+#lL{left:10px}#lR{right:10px}
+#chord{position:absolute;left:0;right:0;top:18%;text-align:center;font-size:clamp(64px,22vw,150px);font-weight:900;letter-spacing:-2px;text-shadow:0 4px 30px #000;transition:transform .08s}
+#chord.hit{transform:scale(1.12);color:var(--acc)}
+#info{position:absolute;left:0;right:0;top:calc(18% + clamp(70px,24vw,160px));text-align:center;color:var(--mut);font-size:15px;text-shadow:0 2px 8px #000}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:10px 10px calc(env(safe-area-inset-bottom) + 10px);background:linear-gradient(transparent,#000c 35%);display:flex;flex-direction:column;gap:8px}
+#chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.chip{min-width:52px;padding:6px 8px;border-radius:12px;background:#ffffff14;border:1px solid #ffffff22;text-align:center;font-weight:700;font-size:15px;color:var(--ink)}
+.chip small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#1a0d04}
+.chip.on small{color:#1a0d04}
+#btns{display:flex;gap:8px;justify-content:center}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#ffffff1f;color:var(--ink)}
+button.pri{background:var(--acc);color:#1a0d04}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,#3a1f0e,var(--bg) 70%);z-index:5}
+#start h1{font-size:42px;line-height:1.05;font-weight:900}
+#start p{max-width:420px;color:var(--mut)}
+#start ul{list-style:none;max-width:380px;text-align:left;display:grid;gap:8px}
+#start li{background:#ffffff0d;padding:8px 12px;border-radius:10px;font-size:15px}
+#start li b{color:var(--acc)}
+#msg{color:var(--acc);min-height:1.4em;font-size:14px}
+#go{font-size:19px;min-height:56px;padding:0 34px;border-radius:28px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="vid" playsinline muted></video>
+  <canvas id="ov"></canvas>
+  <div id="mid"></div>
+  <div class="lab" id="lL">Sol el: akor</div>
+  <div class="lab" id="lR">Sağ el: tel çal</div>
+  <div id="chord">–</div>
+  <div id="info">Elleri kameraya göster</div>
+  <div id="bar">
+    <div id="chips"></div>
+    <div id="btns">
+      <button id="mode">Mod: Akor</button>
+      <button id="cam">Kamerayı çevir</button>
+    </div>
+  </div>
+</div>
+
+<div id="start">
+  <h1>Hava gitarı</h1>
+  <p>Telefonu karşına yasla, mümkünse yatay tut. İki elin de ekrana girsin.</p>
+  <ul>
+    <li><b>Sol el</b> (ekranın sol yarısı): parmak sayısıyla akor seç</li>
+    <li><b>Sağ el</b> (sağ yarı): aşağı-yukarı salla, tel çal. Hızlı salla, sesli çalsın</li>
+    <li><b>Sağ el yumruk</b>: telleri sustur</li>
+    <li><b>Solo modu</b>: sağ elin yüksekliği notayı seçer, başparmak ile işaret parmağını birleştirince çalar</li>
+  </ul>
+  <button class="pri" id="go">Başla</button>
+  <div id="msg"></div>
+</div>
+
+<script type="module">
+{
+const $ = s => document.querySelector(s);
+const CHORDS = [
+  {n:'E',  f:0, m:[40,47,52,56,59,64]},
+  {n:'Am', f:1, m:[null,45,52,57,60,64]},
+  {n:'C',  f:2, m:[null,48,52,55,60,64]},
+  {n:'G',  f:3, m:[43,47,50,55,59,67]},
+  {n:'D',  f:4, m:[null,null,50,57,62,66]},
+  {n:'Em', f:5, m:[40,47,52,55,59,64]},
+];
+const PENTA = [52,55,57,60,62,64,67,69,72,74,76,79];
+const NOTE = ['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+const fingerTxt = ['yumruk','1 parmak','2 parmak','3 parmak','4 parmak','5 parmak'];
+
+let chordIdx = 1, mode = 'chord', facing = 'user';
+$('#chips').innerHTML = CHORDS.map((c,i)=>`<div class="chip" data-i="${i}">${c.n}<small>${fingerTxt[c.f]}</small></div>`).join('');
+function setChord(i){
+  if (i === chordIdx && $('#chord').textContent === CHORDS[i].n) return;
+  chordIdx = i;
+  if (mode==='chord') $('#chord').textContent = CHORDS[i].n;
+  document.querySelectorAll('.chip').forEach(el=>el.classList.toggle('on', +el.dataset.i===i));
+}
+document.querySelectorAll('.chip').forEach(el=>el.addEventListener('pointerdown',e=>{e.stopPropagation();setChord(+el.dataset.i)}));
+
+/* ---------- Ses: Karplus-Strong telli çalgı ---------- */
+let ac, master, body;
+const cache = new Map();
+function wake(){
+  // iPhone: sessiz moddayken de çalsın, kamera açılınca duran sesi geri aç
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  if (ac && ac.state !== 'running') ac.resume().catch(()=>{});
+}
+addEventListener('pointerdown', wake, true);
+addEventListener('touchend', wake, true);
+function initAudio(){
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  ac = new (window.AudioContext||window.webkitAudioContext)();
+  ac.onstatechange = ()=>{ if (ac.state !== 'running') $('#info').textContent = 'Ses durdu: ekrana bir kez dokun'; };
+  // boş bir ses çalarak iOS ses kilidini aç
+  const sb = ac.createBuffer(1,1,22050), ss = ac.createBufferSource(); ss.buffer = sb; ss.connect(ac.destination); ss.start(0);
+  master = ac.createGain(); master.gain.value = .9;
+  const comp = ac.createDynamicsCompressor();
+  body = ac.createBiquadFilter(); body.type='peaking'; body.frequency.value=180; body.Q.value=1.2; body.gain.value=5;
+  const lp = ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=5200;
+  body.connect(lp); lp.connect(master); master.connect(comp); comp.connect(ac.destination);
+}
+function midiF(m){return 440*Math.pow(2,(m-69)/12)}
+function pluckBuf(m){
+  if (cache.has(m)) return cache.get(m);
+  const sr = ac.sampleRate, f = midiF(m), len = Math.floor(sr*2.6);
+  const N = Math.max(2, Math.round(sr/f));
+  const buf = ac.createBuffer(1,len,sr), d = buf.getChannelData(0);
+  const ring = new Float32Array(N);
+  for (let i=0;i<N;i++) ring[i] = Math.random()*2-1;
+  // yumuşatılmış başlangıç (mızrap tonu)
+  for (let i=1;i<N;i++) ring[i] = (ring[i]+ring[i-1])*.5;
+  const decay = .996 - Math.max(0,(m-60))*.00012;
+  let p = 0;
+  for (let i=0;i<len;i++){
+    const a = ring[p], b = ring[(p+1)%N];
+    d[i] = a;
+    ring[p] = decay*.5*(a+b);
+    p = (p+1)%N;
+  }
+  cache.set(m,buf); return buf;
+}
+let active = [];
+function playNote(m, when, vol){
+  const src = ac.createBufferSource(); src.buffer = pluckBuf(m);
+  const g = ac.createGain(); g.gain.value = vol;
+  src.connect(g); g.connect(body); src.start(when);
+  const item = {src,g}; active.push(item);
+  src.onended = ()=>{active = active.filter(x=>x!==item)};
+}
+function strum(dir, vel){
+  if (!ac) return;
+  if (ac.state !== 'running') ac.resume().catch(()=>{});
+  mute(true);
+  const notes = CHORDS[chordIdx].m.map((m,i)=>m==null?null:m).filter(m=>m!=null);
+  const order = dir==='down' ? notes : notes.slice().reverse();
+  const gap = 0.022 - Math.min(vel,4)*0.003;
+  const vol = Math.min(0.42, 0.12 + vel*0.09);
+  const t = ac.currentTime + 0.005;
+  order.forEach((m,i)=>playNote(m, t+i*gap, vol*(dir==='up'?0.8:1)));
+  const el = $('#chord'); el.classList.add('hit'); setTimeout(()=>el.classList.remove('hit'),110);
+  $('#info').textContent = (dir==='down'?'↓ aşağı':'↑ yukarı') + ' vuruş';
+}
+function mute(soft){
+  if (!ac) return;
+  const t = ac.currentTime;
+  active.forEach(({g})=>{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+(soft?.04:.02))});
+  active = [];
+  if (!soft){ // "çık" sesi
+    const len = Math.floor(ac.sampleRate*.05), b = ac.createBuffer(1,len,ac.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len)**3*.35;
+    const s=ac.createBufferSource(); s.buffer=b; s.connect(body); s.start();
+  }
+}
+
+/* ---------- Dokunarak deneme (kamera yoksa da çalışır) ---------- */
+let touchY = null;
+$('#stage').addEventListener('pointerdown',e=>{touchY = e.clientY});
+$('#stage').addEventListener('pointermove',e=>{
+  if (touchY==null) return;
+  const dy = e.clientY - touchY;
+  if (Math.abs(dy) > 40){ strum(dy>0?'down':'up', Math.min(3,Math.abs(dy)/40)); touchY = e.clientY; }
+});
+addEventListener('pointerup',()=>{touchY=null});
+
+/* ---------- El takibi ---------- */
+const vid = $('#vid'), ov = $('#ov'), ctx = ov.getContext('2d');
+let lm = null, stream = null;
+const d2 = (a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const palm = h => d2(h[0],h[9]) || 0.1;  // el boyutu: mesafeden bağımsız eşikler için
+// Parmak düz mü: eklem açılarına bak (el eğik dursa da çalışır)
+function straight(h,a,b,c,d){
+  const v1={x:h[b].x-h[a].x,y:h[b].y-h[a].y}, v2={x:h[d].x-h[c].x,y:h[d].y-h[c].y};
+  const cos=(v1.x*v2.x+v1.y*v2.y)/((Math.hypot(v1.x,v1.y)*Math.hypot(v2.x,v2.y))||1);
+  return cos;
+}
+function countFingers(h){
+  const p = palm(h), w = h[0]; let n = 0;
+  [[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]].forEach(([m,pp,dd,t])=>{
+    const ext = straight(h,m,pp,dd,t) > 0.75 && d2(h[t],w) > d2(h[pp],w)*1.15;
+    if (ext) n++;
+  });
+  // başparmak: ucu avuçtan ve işaret parmağı kökünden uzakta, düz
+  const thumbOut = d2(h[4],h[5]) > p*0.75 && d2(h[4],h[17]) > p*1.15 && straight(h,2,3,3,4) > 0.8;
+  if (thumbOut) n++;
+  return n;
+}
+
+/* --- akor eli: son ~10 karede çoğunluk oyu --- */
+let votes = [];
+function handleChord(h){
+  votes.push(countFingers(h)); if (votes.length>10) votes.shift();
+  const c = {}; votes.forEach(v=>c[v]=(c[v]||0)+1);
+  const [best,cnt] = Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+  if (cnt >= 7){ const i = CHORDS.findIndex(x=>x.f===+best); if (i>=0) setChord(i); }
+}
+
+/* --- tel eli: yumuşatılmış konum, ele göre ölçeklenen eşik --- */
+let sy = null, sDir = null, sAnchor = null, hist = [], lastStrum = 0, seenAt = 0;
+let fistN = 0, muted = false, pinchOn = false, soloIdx = -1;
+function resetStrum(){ sy=null; sAnchor=null; sDir=null; hist=[]; fistN=0; seenAt=0; }
+
+function handleStrum(h, now){
+  if (!seenAt) seenAt = now;
+  const raw = (h[0].y + h[9].y)/2;
+  sy = sy==null ? raw : sy*0.45 + raw*0.55;
+  const y = sy, p = palm(h);
+  hist.push({y,t:now}); while (hist.length && now-hist[0].t>110) hist.shift();
+  const vel = hist.length>1 ? Math.abs(hist.at(-1).y-hist[0].y)/p/((hist.at(-1).t-hist[0].t)/1000||1) : 0;
+  if (now - seenAt < 200) { sAnchor = y; return; } // el yeni göründü, bekle
+
+  if (mode==='solo'){
+    const pinch = d2(h[4],h[8]) < p*(pinchOn?0.45:0.3); // açma/kapama farkı: titremeyi engeller
+    let pos = Math.max(0,Math.min(0.999,(0.9-y)/0.8));
+    let idx = Math.floor(pos*PENTA.length);
+    if (soloIdx>=0 && Math.abs(pos*PENTA.length - (soloIdx+0.5)) < 0.75) idx = soloIdx;
+    soloIdx = idx;
+    const m = PENTA[idx];
+    $('#chord').textContent = NOTE[m%12];
+    if (pinch && !pinchOn && ac){ mute(true); playNote(m, ac.currentTime, .4); const el=$('#chord'); el.classList.add('hit'); setTimeout(()=>el.classList.remove('hit'),110); }
+    pinchOn = pinch;
+    $('#info').textContent = pinch ? 'çalıyor' : 'yükseklik = nota, birleştir = çal';
+    return;
+  }
+
+  const fist = countFingers(h) === 0;
+  fistN = fist ? fistN+1 : 0;
+  if (fistN === 4 && !muted){ mute(false); muted = true; $('#info').textContent='susturuldu'; }
+  if (!fist && fistN===0) muted = false;
+  if (fistN > 0) { sAnchor = y; sDir = null; return; }
+
+  const TH = p*0.55;              // el ne kadar büyük görünüyorsa o kadar yol gerekir
+  if (sAnchor==null) sAnchor = y;
+  const ok = now - lastStrum > 90 && vel > 1.2;
+  if (sDir!=='down' && y - sAnchor > TH && ok){ strum('down', vel/3); sDir='down'; sAnchor=y; lastStrum=now; }
+  else if (sDir!=='up' && sAnchor - y > TH && ok){ strum('up', vel/3); sDir='up'; sAnchor=y; lastStrum=now; }
+  if (sDir==='down') sAnchor = Math.max(sAnchor,y);
+  else if (sDir==='up') sAnchor = Math.min(sAnchor,y);
+  else if (Math.abs(y-sAnchor) < TH*0.3) sAnchor = sAnchor*0.9 + y*0.1;
+}
+function draw(hands){
+  const W = ov.width = ov.clientWidth*devicePixelRatio, H = ov.height = ov.clientHeight*devicePixelRatio;
+  const vw = vid.videoWidth||1, vh = vid.videoHeight||1, s = Math.max(W/vw,H/vh), ox=(W-vw*s)/2, oy=(H-vh*s)/2;
+  const P = p=>[ox+p.x*vw*s, oy+p.y*vh*s];
+  const LINKS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+  hands.forEach(({h,role})=>{
+    ctx.strokeStyle = role==='chord' ? '#ffd27a' : '#ff7a2f'; ctx.lineWidth = 3*devicePixelRatio;
+    ctx.beginPath(); LINKS.forEach(([a,b])=>{const A=P(h[a]),B=P(h[b]);ctx.moveTo(...A);ctx.lineTo(...B)}); ctx.stroke();
+    ctx.fillStyle='#fff'; [4,8,12,16,20].forEach(i=>{const [x,y]=P(h[i]);ctx.beginPath();ctx.arc(x,y,5*devicePixelRatio,0,7);ctx.fill()});
+  });
+}
+/* --- roller: iki el varsa soldaki akor, sağdaki tel; tek elde orta çizgide gecikmeli geçiş --- */
+let singleRole = null, lostN = 0, lastT = -1;
+function assign(list){
+  const xs = list.map(h=>{ const x=(h[0].x+h[9].x)/2; return facing==='user'?1-x:x; });
+  if (list.length>=2){
+    const L = xs[0]<xs[1] ? 0 : 1;
+    return [{h:list[L],role:'chord'},{h:list[1-L],role:'strum'}];
+  }
+  const x = xs[0];
+  if (singleRole==='chord' && x>0.6) singleRole='strum';
+  else if (singleRole==='strum' && x<0.4) singleRole='chord';
+  else if (!singleRole) singleRole = x<0.5?'chord':'strum';
+  return [{h:list[0],role:singleRole}];
+}
+function loop(){
+  if (lm && vid.readyState>=2 && vid.currentTime!==lastT){
+    lastT = vid.currentTime;
+    const now = performance.now();
+    const r = lm.detectForVideo(vid, now);
+    const list = r.landmarks||[];
+    if (list.length){
+      lostN = 0;
+      const hands = assign(list);
+      hands.forEach(({h,role})=> role==='chord' ? handleChord(h) : handleStrum(h,now));
+      if (!hands.some(x=>x.role==='strum')) resetStrum();
+      draw(hands);
+    } else {
+      if (++lostN > 6){ resetStrum(); votes=[]; singleRole=null; $('#info').textContent = 'Elleri kameraya göster'; }
+      ctx.clearRect(0,0,ov.width,ov.height);
+    }
+  }
+  requestAnimationFrame(loop);
+}
+async function startCam(){
+  if (stream) stream.getTracks().forEach(t=>t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640},height:{ideal:480}},audio:false});
+  vid.srcObject = stream; await vid.play();
+  const flip = facing==='user' ? 'scaleX(-1)' : 'none';
+  vid.style.transform = ov.style.transform = flip;
+}
+async function loadModel(){
+  const base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const {HandLandmarker, FilesetResolver} = await import(base + '/vision_bundle.mjs');
+  const fs = await FilesetResolver.forVisionTasks(base + '/wasm');
+  const opts = d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.6,minHandPresenceConfidence:.6,minTrackingConfidence:.6});
+  try { lm = await HandLandmarker.createFromOptions(fs, opts('GPU')); }
+  catch { lm = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
+}
+
+$('#go').addEventListener('click', async ()=>{
+  initAudio(); await ac.resume();
+  [...new Set(CHORDS.flatMap(c=>c.m).filter(x=>x!=null))].forEach(pluckBuf);
+  setChord(1);
+  const msg = $('#msg');
+  try {
+    msg.textContent = 'Kamera açılıyor…';
+    await startCam();
+    msg.textContent = 'El takip modeli yükleniyor (ilk seferde birkaç saniye)…';
+    await loadModel();
+    $('#start').style.display='none';
+    wake();
+    if (ac.state !== 'running') $('#info').textContent = 'Sesi açmak için ekrana bir kez dokun';
+    loop();
+  } catch(e){
+    console.log(e);
+    msg.textContent = 'Kamera açılamadı. Bu sayfayı Safari veya Chrome\'da https bağlantısıyla aç ve kamera iznini ver. Şimdilik dokunarak deneyebilirsin: akor kutucuğuna bas, ekranda parmağını aşağı-yukarı kaydır.';
+    const b = document.createElement('button'); b.textContent='Dokunarak dene'; b.onclick=()=>{$('#start').style.display='none'};
+    msg.after(b);
+  }
+});
+$('#mode').addEventListener('pointerdown',e=>{
+  e.stopPropagation();
+  mode = mode==='chord' ? 'solo' : 'chord';
+  $('#mode').textContent = 'Mod: ' + (mode==='chord'?'Akor':'Solo');
+  $('#lL').style.display = mode==='chord' ? '' : 'none';
+  $('#chips').style.visibility = mode==='chord' ? '' : 'hidden';
+  if (mode==='chord') $('#chord').textContent = CHORDS[chordIdx].n;
+});
+$('#cam').addEventListener('pointerdown',async e=>{
+  e.stopPropagation();
+  facing = facing==='user' ? 'environment' : 'user';
+  try { await startCam(); } catch {}
+});
+}
+</script>
+</body>
