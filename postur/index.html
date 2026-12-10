@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Postür analizi</title>
+<meta name="claude:search" content="Kamera görüntüsünden vücut noktalarını bulup oturma ve duruş postürünü canlı ölçen bir araç. Kişi kamerayı açar ya da fotoğraf veya video yükler; sayfa iskeleti çizer, boyun, gövde, omuz ve baş açılarını puanlar ve öneriler verir. Ergonomi, duruş takibi, kambur oturma uyarısı.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, klinik, net — bir fizyoterapist ölçüm cihazı
+   IDEA: ölçüm cihazının ekranı: büyük canlı görüntü, altında ölçüm kartları
+   PICTURE: kameradaki iskelet, durumuna göre yeşil/sarı/kırmızı çizgiler
+   COLOUR and TYPE: derin petrol zemin, beyaz yazı, tek turkuaz vurgu; Figtree
+   LAYOUT: başlık, sahne, kontroller, skor, ölçümler, ipuçları — tek sütun, geniş ekranda iki */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f6,#0c1517);--card:light-dark(#ffffff,#142124);--ink:light-dark(#0d1f22,#e9f1f1);--mut:light-dark(#5a6f72,#93a8ab);--ac:#12a39a;--ok:#1aa865;--warn:#e7a200;--bad:#e2443a;--line:light-dark(#dbe4e4,#24363a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,6vw,40px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+button,label.btn{font:600 16px Figtree,system-ui,sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,label.btn:focus-within{outline:3px solid var(--ac);outline-offset:2px}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+header p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:#081012;border-radius:18px;overflow:hidden;aspect-ratio:3/4;max-height:72vh;width:100%}
+@media(min-width:861px){.stage{aspect-ratio:4/3}}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:#e9f1f1}
+.ov p{margin:0;max-width:34ch;color:#b8c9cb}
+.badge{position:absolute;left:12px;top:12px;background:rgba(8,16,18,.72);color:#fff;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600;display:none}
+.big{position:absolute;right:12px;top:12px;width:78px;height:78px;border-radius:50%;display:none;place-items:center;font:800 26px Figtree,sans-serif;color:#fff;background:rgba(8,16,18,.72);border:4px solid var(--ac)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ctl input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.msg{margin-top:10px;font-size:14px;color:var(--mut)}
+</style>
+<div class="wrap">
+<header>
+  <div><h1>Postür analizi</h1><p>Kamera vücudundaki noktaları bulur, duruşunu canlı ölçer. Görüntü cihazından çıkmaz.</p></div>
+</header>
+<div class="grid">
+<section>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="badge" id="badge"></div>
+    <div class="big" id="big">–</div>
+    <div class="ov" id="ov">
+      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="12" r="6" fill="none" stroke="#12a39a" stroke-width="3"/><path d="M32 18v22M18 26h28M32 40l-9 16M32 40l9 16" stroke="#12a39a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      <p id="ovt">Kamerayı başlat. Yandan duruş için telefonu 1,5–2 m uzağa, yan profilden; masa başı için karşıdan, baş ve omuzlar görünecek şekilde koy.</p>
+      <button class="pri" id="start">Kamerayı başlat</button>
+    </div>
+  </div>
+  <div class="ctl">
+    <button id="flip" disabled>Kamerayı çevir</button>
+    <button id="cal" disabled>Dik dur → kalibre et</button>
+    <button id="snd" aria-pressed="true">Sesli uyarı: açık</button>
+    <label class="btn">Fotoğraf / video çek<input type="file" id="file" accept="image/*,video/*"></label>
+  </div>
+  <div class="msg" id="msg">Model ilk açılışta ~9 MB indirir.</div>
+</section>
+<style>
+.side{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-size:17px;margin:0 0 10px}
+.score{display:flex;align-items:center;gap:16px}
+.score b{font-size:52px;line-height:1;font-weight:800}
+.score span{color:var(--mut);font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .v{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:8px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .25s}
+.row small{grid-column:1/-1;color:var(--mut);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--mut)}
+#spark{width:100%;height:56px;display:block;margin-top:10px}
+ul.tips{margin:0;padding-left:20px}ul.tips li{margin:4px 0}
+.empty{color:var(--mut);font-size:15px;margin:0}
+</style>
+<aside class="side">
+  <div class="card">
+    <div class="score"><b id="sc">–</b><div><div id="st" style="font-weight:600">Henüz ölçüm yok</div><span id="view">Görünüm: –</span></div></div>
+  </div>
+  <div class="card"><h2>Ölçümler</h2><div id="metrics"><p class="empty">Kamera kişiyi görünce açılar burada belirir.</p></div></div>
+  <div class="card"><h2>Bu oturum</h2>
+    <div class="stats"><div><b id="tTot">0:00</b><span>süre</span></div><div><b id="tGood">–</b><span>iyi duruş</span></div><div><b id="tAl">0</b><span>uyarı</span></div></div>
+    <svg id="spark" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+  </div>
+  <div class="card"><h2>Öneriler</h2><ul class="tips" id="tips"><li>Kamerayı göz hizasına yakın ve sabit koy.</li><li>Yan profil: kulak, omuz ve kalça görünsün. Karşıdan: baş ve iki omuz görünsün.</li></ul></div>
+</aside>
+</div>
+</div>
+<video id="vid" playsinline muted style="display:none"></video>
+<script src="mp/pose.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),vid=$('vid');
+let pose=null,ready=false,busy=false,mode=null,facing='user',stream=null,mirror=true;
+let calib=null,last=null,soundOn=true,actx=null,badSince=0,lastBeep=0;
+const ses={t0:0,good:0,tot:0,alerts:0,lastT:0,hist:[]};
+const G=getComputedStyle(document.documentElement);
+const col=s=>s>=70?'#1aa865':s>=40?'#e7a200':'#e2443a';
+const deg=r=>r*180/Math.PI;
+// metric: v değeri, g'ye kadar 100 puan, b'de 0
+const sc=(v,g,b)=>v<=g?100:v>=b?0:Math.round(100*(b-v)/(b-g));
+
+function msg(t){$('msg').textContent=t}
+async function initPose(){
+  if(ready)return;
+  msg('Model yükleniyor…');
+  pose=new Pose({locateFile:f=>'mp/'+f});
+  pose.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});
+  pose.onResults(onRes);
+  await pose.initialize();
+  ready=true;msg('Model hazır.');
+}
+
+async function startCam(){
+  try{
+    if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+    $('ovt').textContent='Kamera ve model hazırlanıyor…';
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('nogum');
+    stopAll();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640},height:{ideal:480}},audio:false});
+    vid.srcObject=stream;await vid.play();
+    mirror=facing==='user';mode='cam';
+    await initPose();
+    $('ov').style.display='none';$('flip').disabled=false;$('cal').disabled=false;
+    resetSes();loop();
+  }catch(e){
+    $('ovt').textContent='Bu görünümde canlı kamera açılamadı. Aşağıdaki "Fotoğraf / video çek" ile telefonunun kamerasından çekim yap; analiz aynı şekilde çalışır.';
+    $('start').textContent='Tekrar dene';
+    msg('Canlı kamera engellendi. Fotoğraf ya da kısa video çekerek dene.');
+  }
+}
+function stopAll(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.pause();vid.removeAttribute('src');vid.srcObject=null;mode=null}
+function resetSes(){ses.t0=performance.now();ses.good=0;ses.tot=0;ses.alerts=0;ses.lastT=0;ses.hist=[]}
+
+async function loop(){
+  if(mode!=='cam'&&mode!=='video')return;
+  if(!busy&&vid.readyState>=2){busy=true;try{await pose.send({image:vid})}catch(e){}busy=false}
+  requestAnimationFrame(loop);
+}
+
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(_){}}
+  stopAll();$('ov').style.display='flex';$('ovt').textContent='Model hazırlanıyor…';
+  try{await initPose()}catch(_){$('ovt').textContent='Model yüklenemedi. Sayfayı yenileyip tekrar dene.';return}
+  const url=URL.createObjectURL(f);mirror=false;$('cal').disabled=false;
+  if(f.type.startsWith('video')){
+    vid.src=url;vid.loop=true;await vid.play().catch(()=>{});mode='video';
+    $('ov').style.display='none';resetSes();loop();msg('Video analiz ediliyor (döngüde).');
+  }else{
+    const img=new Image();img.onload=async()=>{mode='img';$('ov').style.display='none';resetSes();await pose.send({image:img});msg('Fotoğraf analiz edildi.')};img.src=url;
+  }
+  e.target.value='';
+});
+
+$('start').onclick=startCam;
+$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';startCam()};
+$('cal').onclick=()=>{if(last){calib=last;msg('Kalibre edildi: bu duruş senin "dik" referansın.')}else msg('Kalibrasyon için önce kişi görünmeli.')};
+$('snd').onclick=e=>{soundOn=!soundOn;e.target.textContent='Sesli uyarı: '+(soundOn?'açık':'kapalı');e.target.setAttribute('aria-pressed',soundOn);if(actx)actx.resume().catch(()=>{})};
+
+function beep(){
+  if(!soundOn||!actx)return;
+  try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=660;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.4);o.stop(actx.currentTime+.4)}catch(e){}
+}
+
+const P=(l,i,W,H)=>({x:l[i].x*W,y:l[i].y*H,v:l[i].visibility??1});
+const ang=(a,b)=>deg(Math.atan2(b.y-a.y,b.x-a.x));
+const tiltH=(a,b)=>{let t=Math.abs(ang(a,b));return t>90?180-t:t}; // yatayla açı
+const fromV=(a,b)=>deg(Math.atan2(Math.abs(b.x-a.x),Math.abs(b.y-a.y))); // dikeyle açı
+
+function analyze(l,W,H){
+  const n=P(l,0,W,H),eL=P(l,7,W,H),eR=P(l,8,W,H),sL=P(l,11,W,H),sR=P(l,12,W,H),hL=P(l,23,W,H),hR=P(l,24,W,H);
+  const sw=Math.hypot(sL.x-sR.x,sL.y-sR.y);
+  const sm={x:(sL.x+sR.x)/2,y:(sL.y+sR.y)/2},hm={x:(hL.x+hR.x)/2,y:(hL.y+hR.y)/2};
+  const hipsVis=hL.v>.5&&hR.v>.5;
+  const torso=hipsVis?Math.hypot(sm.x-hm.x,sm.y-hm.y):sw*1.6;
+  const side=sw/torso<.42;
+  const M=[];
+  if(side){
+    const L=(eL.v+sL.v+hL.v)>(eR.v+sR.v+hR.v);
+    const e=L?eL:eR,s=L?sL:sR,h=L?hL:hR;
+    const neck=fromV(s,e);
+    M.push({k:'neck',n:'Boyun öne eğimi',v:neck,u:'°',s:sc(neck,20,45),d:'Kulak–omuz çizgisinin dikeyle açısı. 20° altı iyi.'});
+    if(h.v>.5){const tr=fromV(h,s);M.push({k:'torso',n:'Gövde eğimi',v:tr,u:'°',s:sc(tr,8,25),d:'Omuz–kalça çizgisinin dikeyle açısı. 8° altı iyi.'})}
+    const fh=(e.x-s.x)*(L?-1:1)/torso; // kafanın omuzdan öne çıkması
+    M.push({k:'fwd',n:'Baş öne kayması',v:Math.abs(fh)*100,u:'%',s:sc(Math.abs(fh)*100,10,30),d:'Kulağın omuz hizasından yatay uzaklığı (gövde boyuna oranla).'});
+  }else{
+    const st=tiltH(sL,sR);M.push({k:'sh',n:'Omuz dengesi',v:st,u:'°',s:sc(st,3,10),d:'İki omuz arasındaki eğim. 3° altı iyi.'});
+    if(eL.v>.5&&eR.v>.5){const ht=tiltH(eL,eR);M.push({k:'head',n:'Baş yana eğimi',v:ht,u:'°',s:sc(ht,4,14),d:'Kulaklar arası çizginin yatayla açısı.'})}
+    const off=Math.abs(n.x-sm.x)/sw*100;M.push({k:'off',n:'Baş merkez kayması',v:off,u:'%',s:sc(off,10,28),d:'Burnun omuz ortasından yana kayması (omuz genişliğine oranla).'});
+    if(hipsVis){const hp=tiltH(hL,hR);M.push({k:'hip',n:'Kalça dengesi',v:hp,u:'°',s:sc(hp,3,9),d:'İki kalça arasındaki eğim.'})}
+    const neckR=(sm.y-(eL.y+eR.y)/2)/sw;
+    if(calib&&calib.neckR&&!calib.side){
+      const drop=Math.max(0,(1-neckR/calib.neckR)*100);
+      M.push({k:'slump',n:'Çökme (kalibrasyona göre)',v:drop,u:'%',s:sc(drop,8,25),d:'Kulak–omuz mesafesinin dik duruşa göre kısalması. Kamburlaşınca artar.'});
+    }
+    last={neckR,side};
+  }
+  if(side)last={side:true};
+  let tot=0,wt=0;M.forEach(m=>{const w=m.k==='neck'||m.k==='slump'||m.k==='torso'?2:1;tot+=m.s*w;wt+=w});
+  return {side,M,score:wt?Math.round(tot/wt):null,pts:{n,eL,eR,sL,sR,hL,hR},hipsVis};
+}
+
+const CON=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[7,11],[8,12]];
+let uiT=0;
+function onRes(r){
+  const img=r.image,W=img.width||img.videoWidth,H=img.height||img.videoHeight;
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  ctx.save();if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}
+  ctx.drawImage(img,0,0,W,H);
+  const l=r.poseLandmarks;
+  if(!l){ctx.restore();$('badge').style.display='block';$('badge').textContent='Kişi bulunamadı';return}
+  const A=analyze(l,W,H),c=col(A.score??0);
+  ctx.lineWidth=Math.max(3,W/160);ctx.lineCap='round';ctx.strokeStyle=c;
+  CON.forEach(([a,b])=>{if((l[a].visibility??1)>.5&&(l[b].visibility??1)>.5){ctx.beginPath();ctx.moveTo(l[a].x*W,l[a].y*H);ctx.lineTo(l[b].x*W,l[b].y*H);ctx.stroke()}});
+  ctx.fillStyle='#fff';[0,7,8,11,12,23,24].forEach(i=>{if((l[i].visibility??1)>.5){ctx.beginPath();ctx.arc(l[i].x*W,l[i].y*H,ctx.lineWidth*1.4,0,7);ctx.fill()}});
+  // dikey referans çizgisi (yan görünüm)
+  if(A.side){const s=l[11].visibility>l[12].visibility?l[11]:l[12];ctx.setLineDash([8,8]);ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s.x*W,0);ctx.lineTo(s.x*W,H);ctx.stroke();ctx.setLineDash([])}
+  ctx.restore();
+  const now=performance.now();
+  if(mode==='cam'||mode==='video'){
+    if(ses.lastT){const dt=Math.min(now-ses.lastT,500);ses.tot+=dt;if(A.score>=70)ses.good+=dt}
+    ses.lastT=now;
+    if(A.score<40){if(!badSince)badSince=now;if(now-badSince>8000&&now-lastBeep>20000){lastBeep=now;ses.alerts++;beep();msg('8 saniyedir kötü duruş — dikleş!')}}else badSince=0;
+  }
+  if(now-uiT>220||mode==='img'){uiT=now;ui(A)}
+}
+
+function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function ui(A){
+  const s=A.score;$('sc').textContent=s??'–';$('sc').style.color=col(s);
+  $('st').textContent=s>=70?'Duruş iyi':s>=40?'Dikkat: duruş bozuluyor':'Kötü duruş';
+  $('view').textContent='Görünüm: '+(A.side?'yan profil':'karşıdan')+(calib&&!A.side?' · kalibreli':'');
+  const b=$('big');b.style.display='grid';b.textContent=s;b.style.borderColor=col(s);
+  $('badge').style.display='block';$('badge').textContent=A.side?'Yan profil':'Karşıdan';
+  $('metrics').innerHTML=A.M.map(m=>`<div class="row"><span>${m.n}</span><span class="v" style="color:${col(m.s)}">${m.v.toFixed(m.u==='°'?1:0)}${m.u}</span><div class="bar"><i style="width:${m.s}%;background:${col(m.s)}"></i></div><small>${m.d}</small></div>`).join('');
+  const T=[];const g=k=>A.M.find(m=>m.k===k);
+  if(g('neck')?.s<70||g('fwd')?.s<70)T.push('Çeneni hafifçe geri çek; kulakların omuzlarının üstüne gelsin.','Ekranı göz hizasına kaldır, telefona bakarken başını değil telefonu yükselt.');
+  if(g('torso')?.s<70)T.push('Kalçanı sandalyenin en arkasına yasla, belini sırtlığa daya.');
+  if(g('sh')?.s<70)T.push('Omuzlarını kulaklarına doğru kaldırıp geriye ve aşağı bırak; iki tarafı eşitle.');
+  if(g('head')?.s<70||g('off')?.s<70)T.push('Başını ortala; ekranın tam karşısında otur.');
+  if(g('hip')?.s<70)T.push('Ağırlığını iki kalçana eşit dağıt, bacak bacak üstüne atmayı bırak.');
+  if(g('slump')?.s<70)T.push('Göğüs kafesini hafifçe kaldır, omuz başlarını geriye aç.');
+  if(!A.side&&!calib)T.push('Masa başında kullanıyorsan dik otur ve "kalibre et"e bas; çökme ölçümü açılır.');
+  if(!T.length)T.push('Harika, böyle devam. Her 30–45 dakikada bir kalkıp 1–2 dakika hareket et.');
+  $('tips').innerHTML=T.map(t=>`<li>${t}</li>`).join('');
+  if(mode==='cam'||mode==='video'){
+    $('tTot').textContent=fmt(ses.tot);$('tGood').textContent=ses.tot>2000?Math.round(ses.good/ses.tot*100)+'%':'–';$('tAl').textContent=ses.alerts;
+    ses.hist.push(s);if(ses.hist.length>120)ses.hist.shift();
+    const h=ses.hist,n=h.length;if(n>1){const pts=h.map((v,i)=>`${(i/(n-1)*300).toFixed(1)},${(54-v*.5).toFixed(1)}`).join(' ');
+    $('spark').innerHTML=`<line x1="0" x2="300" y1="19" y2="19" stroke="#1aa865" stroke-dasharray="4 4" opacity=".5"/><polyline points="${pts}" fill="none" stroke="#12a39a" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`}
+  }
+}
+}
+</script>
+</body>
+</html>
