@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1416">
-<title>Postür analizi</title>
+<title>Postür ve hareket analizi</title>
 <meta name="description" content="Kamerayla canlı postür analizi: boyun, gövde, omuz ve baş açılarını ölçer, 5 saniye sabit kalınca o açının fotoğrafını otomatik çeker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -29,14 +29,20 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 12px;max-width:1240px;margin:0 auto}
 .top h1{margin:0;font-size:clamp(22px,4.6vw,30px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
 .top p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.tr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px}
+.seg button{min-height:38px;border:0;background:none;border-radius:11px;padding:0 14px;font-size:14px}
+.seg button.sel{background:var(--ac);color:#fff}
+@media(max-width:480px){.chip{display:none}}
 .chip{font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
 .chip i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:1px}
 .layout{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) calc(32px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:880px){.layout{grid-template-columns:minmax(0,1fr);padding:0 0 calc(32px + env(safe-area-inset-bottom))}.panel{padding:0 16px}}
 </style>
 <header class="top">
-  <div><h1>Postür analizi</h1><p>Görüntü sadece cihazında işlenir.</p></div>
-  <span class="chip" id="chip"><i id="dot"></i><span id="chipT">Hazır değil</span></span>
+  <div><h1>Postür &amp; hareket analizi</h1><p>Görüntü sadece cihazında işlenir.</p></div>
+  <div class="tr"><div class="seg" role="tablist"><button data-app="posture" class="sel">Postür</button><button data-app="fit">Fitness</button></div>
+  <span class="chip" id="chip"><i id="dot"></i><span id="chipT">Hazır değil</span></span></div>
 </header>
 <main class="layout">
 <section>
@@ -86,9 +92,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <p class="msg" id="msg">İlk açılışta model yaklaşık 15 MB indirir.</p>
 </section>
 
-<aside class="panel">
+<aside class="panel"><div id="pPanel" class="pstack">
 <style>
 .panel{display:flex;flex-direction:column;gap:14px}
+.pstack{display:flex;flex-direction:column;gap:14px}[hidden]{display:none!important}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .card h2{font-size:16px;margin:0 0 10px;font-weight:800}
 .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -183,6 +190,44 @@ ul.tips{margin:0;padding-left:20px}ul.tips li{margin:5px 0;font-size:15px}
       <li><a href="https://www.mdpi.com/2076-3417/13/6/3910">Akıllı telefonla CVA ölçümünün güvenilirliği — Applied Sciences, 2023</a></li>
     </ul></details>
   </div>
+</div>
+<div id="fPanel" class="pstack" hidden>
+<style>
+.exs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.exs button{min-height:52px;font-size:14px;flex-direction:column;gap:0;line-height:1.2}
+.exs button small{font-weight:600;color:var(--mut);font-size:11px}
+.exs button.sel{background:var(--ac);border-color:var(--ac);color:#fff}.exs button.sel small{color:#dff6f4}
+.cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.cnt b{display:block;font-size:40px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.cnt span{font-size:12px;color:var(--mut)}
+.fb{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:15px;font-weight:600}
+.reps{width:100%;border-collapse:collapse;font-size:13px}
+.reps th,.reps td{padding:8px 5px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.reps thead th{border-top:0;color:var(--mut);font-weight:600}
+.reps td.n{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.reps img{width:46px;height:60px;object-fit:cover;border-radius:6px;display:block;background:#071012}
+.fref ul{margin:0;padding-left:20px;font-size:14px}.fref li{margin:5px 0}
+.fref .note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.fref a{color:var(--ac)}
+</style>
+  <div class="card"><h2>Hareket</h2><div class="exs" id="exs"></div></div>
+  <div class="card">
+    <div class="cnt"><div><b id="fCnt">0</b><span>tekrar</span></div><div><b id="fFull">0</b><span id="fFullL">tam tekrar</span></div><div><b id="fAng">–</b><span id="fAngL">açı</span></div></div>
+    <p class="fb" id="fFb">Hareketi seç, kameraya göster ve başla.</p>
+    <div style="display:flex;gap:8px;margin-top:12px"><button id="fReset" style="flex:1">Seti sıfırla</button></div>
+  </div>
+  <div class="card"><div class="hd"><h2>Tekrarlar</h2><span id="fSum"></span></div><div id="fReps"><p class="empty">Her tekrar, en alt (ya da en üst) anının fotoğrafı ve açısıyla burada listelenir.</p></div></div>
+  <div class="card fref"><h2 id="fRefT">Doğru form</h2><ul id="fRef"></ul>
+    <p class="note">Açılar eklemin iç açısıdır: tam düz bacak ya da kol ≈180°. Tek kameralı ölçüm birkaç derece, bazı hareketlerde 8–10° sapabilir; en doğru sonuç için kameraya söylenen açıdan (yan ya da ön) dur ve tüm vücudun kadrajda olsun.</p>
+    <details><summary style="cursor:pointer;font-weight:700;min-height:32px;margin-top:8px">Kaynaklar</summary><ul>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4262933">Back squat değerlendirmesi — Strength Cond J, 2014</a></li>
+      <li><a href="https://us.humankinetics.com/blogs/excerpt/assessments-help-develop-superior-athletic-performance">Squat, lunge ve şınav değerlendirme ölçütleri — Human Kinetics</a></li>
+      <li><a href="https://blog.nasm.org/ces/squat-form/">Squat formu ve diz hizası — NASM</a></li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/23085977/">Squat derinliği ve diz yükü — J Strength Cond Res, 2013</a></li>
+      <li><a href="https://arxiv.org/pdf/2308.02420">Eklem açısı eşikleriyle tekrar sayımı — Pūioio, 2023</a></li>
+    </ul></details>
+  </div>
+</div>
 </aside>
 </main>
 <video id="vid" playsinline muted style="display:none"></video>
@@ -346,6 +391,7 @@ function onRes(r){
   ctx.save();if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}
   ctx.drawImage(img,0,0,W,H);
   const l=r.poseLandmarks,now=performance.now();
+  if(appMode==='fit'){fitFrame(l,W,H,now);return}
   if(!l){ctx.restore();lastA=null;$('tag').style.display='block';$('tag').textContent='Kişi bulunamadı';hideCd();still.since=0;still.prev=null;return}
   const A=analyze(l,W,H),c=col(A.score);lastA=A;
   ctx.lineWidth=Math.max(3,W/150);ctx.lineCap='round';ctx.strokeStyle=c;
@@ -424,7 +470,121 @@ function ui(A){
     $('spark').innerHTML=`<line x1="0" x2="300" y1="19" y2="19" stroke="#19a463" stroke-dasharray="4 4" opacity=".5"/><polyline points="${pts}" fill="none" stroke="#0fa39a" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`}
   }
 }
-window.__postur={feed:onRes,setMode:m=>{mode=m}};
+// ===== FITNESS MODU =====
+let appMode='posture',ex='squat';
+const FS={reps:[],phase:'rest',ext:null,t0:0,ema:null,hold:0,holdGood:0,lastT:0,issues:new Set(),liveIss:[],snapNow:false};
+const snapC=document.createElement('canvas'),snapX=snapC.getContext('2d');
+const a3=(a,b,c)=>{let d=Math.abs(deg(Math.atan2(a.y-b.y,a.x-b.x)-Math.atan2(c.y-b.y,c.x-b.x)));return d>180?360-d:d};
+const SD={L:{s:11,e:13,w:15,h:23,k:25,a:27},R:{s:12,e:14,w:16,h:24,k:26,a:28}};
+function limb(l,W,H,keys){
+  const vs=k=>keys.reduce((t,j)=>t+(l[SD[k][j]].visibility??0),0),k=vs('L')>=vs('R')?'L':'R',g={};
+  for(const j in SD[k])g[j]=P(l,SD[k][j],W,H);
+  g.ok=keys.every(j=>g[j].v>.5);return g;
+}
+// hip'in omuz–ayak bileği çizgisine göre konumu: + sarkma, - kalça yukarı
+function lineDev(g){const t=(g.h.x-g.s.x)/((g.a.x-g.s.x)||1),y=g.s.y+t*(g.a.y-g.s.y);return (g.h.y-y)/Math.hypot(g.a.x-g.s.x,g.a.y-g.s.y)}
+function bodyLine(g,i){const b=a3(g.s,g.h,g.a);if(b<160){const d=lineDev(g);i.push(d>0?'Kalça sarkıyor; karnını sık, vücut düz bir çizgi olsun':'Kalça çok yukarıda; vücudu düz çizgiye indir')}return b}
+const EX={
+ squat:{n:'Squat',v:'yandan',keys:['s','h','k','a'],dir:-1,rest:155,act:135,tgt:90,lab:'diz',
+  val:g=>a3(g.h,g.k,g.a),arcs:g=>[[g.h,g.k,g.a],[g.s,g.h,g.k]],
+  form:g=>{const i=[],t=fromV(g.h,g.s);if(t>50)i.push('Gövde çok öne eğik ('+t.toFixed(0)+'°); göğsü kaldır');return i},
+  grade:v=>v<=90?'Paralel ya da derin':v<=110?'Yarım squat':'Çeyrek squat',
+  ref:['Paralel squat: uyluk yere paralel, diz iç açısı ≈90° ya da altı. Kalça diz hizasına ya da biraz altına iner.','Diz 90–110° arası yarım, 110° üstü çeyrek squat sayılır.','Gövde öne eğilebilir ama sırt düz kalmalı; gövde ile kaval kemiği yaklaşık paralel olmalı.','Dizler ayak uçlarıyla aynı yöne baksın; içe kapanmasın (bunu karşıdan çekimle kontrol et).','Kamera: tam yandan, baştan ayağa vücut görünsün.']},
+ pushup:{n:'Şınav',v:'yandan',keys:['s','e','w','h','a'],dir:-1,rest:150,act:125,tgt:90,lab:'dirsek',
+  val:g=>a3(g.s,g.e,g.w),arcs:g=>[[g.s,g.e,g.w],[g.s,g.h,g.a]],
+  form:g=>{const i=[];bodyLine(g,i);return i},
+  grade:v=>v<=90?'Tam (≤90°)':v<=110?'Yarım':'Çok sığ',
+  ref:['Tam şınav: altta dirsek en az 90° bükülür, üstte kollar tamamen açılır.','Omuz, kalça ve ayak bileği düz bir çizgide kalır (≈170–180°).','Dirsekler gövdeye yakın; omuz hizasına açılmasın.','Kamera: tam yandan, yere yakın yükseklikte.']},
+ curl:{n:'Biceps curl',v:'yandan',keys:['s','e','w','h'],dir:-1,rest:140,act:100,tgt:55,lab:'dirsek',
+  val:g=>a3(g.s,g.e,g.w),arcs:g=>[[g.s,g.e,g.w],[g.h,g.s,g.e]],
+  form:g=>{const i=[],sh=a3(g.h,g.s,g.e),t=fromV(g.h,g.s);if(sh>30)i.push('Dirsek öne kaçıyor ('+sh.toFixed(0)+'°); üst kolu gövdeye sabitle');if(t>12)i.push('Gövdeyle sallanıyorsun; ağırlığı hafiflet');return i},
+  grade:v=>v<=55?'Tam bükülme':v<=80?'Eksik bükülme':'Yarım',
+  ref:['Altta kol neredeyse tam açılır (dirsek ≈150–170°), üstte dirsek ≈50° ya da altına bükülür.','Üst kol gövdeye yakın ve sabit kalır; omuz öne gelmez.','Gövde sallanmaz; hareket sadece dirsekten olur.','Kamera: tam yandan, çalışan kol kameraya dönük.']},
+ press:{n:'Omuz press',v:'karşıdan',keys:[],dir:1,rest:110,act:140,tgt:160,lab:'dirsek',
+  val:null,arcs:null,form:null,
+  grade:v=>v>=160?'Tam kilit':v>=145?'Eksik açılma':'Yarım',
+  ref:['Altta dirsekler ≈90°, üstte kollar neredeyse düz (≈160–180°) açılır.','İki kol aynı anda ve eşit açılır; aradaki fark 20°yi geçmesin.','Beli aşırı geriye bükme; karnı sık.','Kamera: karşıdan, eller yukarıdayken kadraja sığacak kadar uzakta.']},
+ lunge:{n:'Lunge',v:'yandan',keys:['s','h'],dir:-1,rest:155,act:135,tgt:95,lab:'ön diz',
+  val:null,arcs:null,form:null,
+  grade:v=>v<=95?'Tam (≈90°)':v<=115?'Yarım':'Sığ',
+  ref:['Altta ön diz ≈90°, ön uyluk yere yakın paralel; arka diz yere yaklaşır.','Gövde dik kalır; öne 20°den fazla eğilme.','Ön diz ayak ucunun hizasında, içe kapanmadan.','Kamera: tam yandan, iki bacak da görünsün.']},
+ plank:{n:'Plank',v:'yandan',keys:['s','h','a'],hold:true,lab:'gövde çizgisi',
+  val:g=>a3(g.s,g.h,g.a),arcs:g=>[[g.s,g.h,g.a]],
+  form:g=>{const i=[];bodyLine(g,i);return i},
+  ref:['Omuz, kalça ve ayak bileği düz bir çizgide: gövde çizgisi ≈165–180°.','Kalça sarkmasın, yukarı da kalkmasın; karın ve kalça sıkı.','Dirsekler omuzların altında.','Sayaç sadece form doğruyken süreyi iyi say.']},
+ free:{n:'Serbest',v:'her açı',free:true,lab:'',ref:['Tüm ana eklemlerin (dirsek, omuz, kalça, diz) iç açıları canlı gösterilir.','Esneklik ya da hareket açıklığı ölçmek için kullan: en uç noktada 2–3 saniye dur.','Kamera hareket düzlemine dik dursun: öne-arkaya hareket için yandan, yana açma için karşıdan çek.']}
+};
+EX.press.custom=(l,W,H)=>{const L={},R={};for(const j in SD.L){L[j]=P(l,SD.L[j],W,H);R[j]=P(l,SD.R[j],W,H)}
+  const ok=L.s.v>.5&&L.e.v>.5&&L.w.v>.5&&R.s.v>.5&&R.e.v>.5&&R.w.v>.5;
+  const aL=a3(L.s,L.e,L.w),aR=a3(R.s,R.e,R.w),i=[];if(Math.abs(aL-aR)>20)i.push('Kollar dengesiz açılıyor ('+Math.abs(aL-aR).toFixed(0)+'° fark)');
+  return{ok,v:(aL+aR)/2,arcs:[[L.s,L.e,L.w],[R.s,R.e,R.w]],iss:i,miss:'İki kol ve omuz görünsün'}};
+EX.lunge.custom=(l,W,H)=>{const L={},R={};for(const j in SD.L){L[j]=P(l,SD.L[j],W,H);R[j]=P(l,SD.R[j],W,H)}
+  const ok=L.h.v>.4&&L.k.v>.4&&L.a.v>.4&&R.h.v>.4&&R.k.v>.4&&R.a.v>.4;
+  const kL=a3(L.h,L.k,L.a),kR=a3(R.h,R.k,R.a),f=kL<kR?L:R,s=L.s.v>R.s.v?L.s:R.s,t=fromV(f.h,s),i=[];if(t>20)i.push('Gövdeyi dik tut ('+t.toFixed(0)+'° öne)');
+  return{ok,v:Math.min(kL,kR),arcs:[[f.h,f.k,f.a],f===L?[R.h,R.k,R.a]:[L.h,L.k,L.a]],iss:i,miss:'İki bacak da görünsün'}};
+
+function renderExs(){$('exs').innerHTML=Object.entries(EX).map(([k,e])=>`<button data-ex="${k}" class="${k===ex?'sel':''}">${e.n}<small>${e.v}</small></button>`).join('');
+  const e=EX[ex];$('fRefT').textContent=e.n+' — doğru form';$('fRef').innerHTML=e.ref.map(t=>`<li>${t}</li>`).join('');
+  $('fFullL').textContent=e.hold?'iyi formda sn':'tam tekrar';$('fCnt').nextElementSibling.textContent=e.hold?'toplam sn':'tekrar';$('fAngL').textContent=e.free?'açı':(e.lab+' açısı')}
+function resetSet(){Object.assign(FS,{reps:[],phase:'rest',ext:null,ema:null,hold:0,holdGood:0,lastT:0,issues:new Set()});$('fCnt').textContent='0';$('fFull').textContent='0';$('fAng').textContent='–';$('fSum').textContent='';$('fReps').innerHTML='<p class="empty">Henüz tekrar yok.</p>';$('fFb').textContent=EX[ex].free?'Eklem açıları görüntüde canlı yazılır.':EX[ex].n+': kameraya '+EX[ex].v+' dur ve başla.'}
+$('exs').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;ex=b.dataset.ex;renderExs();resetSet()});
+$('fReset').onclick=resetSet;
+function setApp(m){appMode=m;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('sel',b.dataset.app===m));$('pPanel').hidden=m!=='posture';$('fPanel').hidden=m!=='fit';$('cd').style.display='none';$('ring').style.display='none';
+  if(m==='fit'){renderExs();resetSet();$('ovt').textContent='Hareketi listeden seç. Telefonu sabitle, tüm vücudun kadraja girsin; her tekrar otomatik sayılır.'}else{$('ovt').textContent=ovPost}}
+const ovPost=$('ovt').textContent;
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setApp(b.dataset.app));
+
+function label(x,y,t,W,c){const fs=Math.max(14,W/26);ctx.font=`800 ${fs}px "Plus Jakarta Sans",sans-serif`;const w=ctx.measureText(t).width+fs*.7,h=fs*1.45;
+  x=Math.min(Math.max(x,w/2+2),W-w/2-2);ctx.fillStyle='rgba(7,16,18,.78)';ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-h/2,w,h,h/2):ctx.rect(x-w/2,y-h/2,w,h);ctx.fill();ctx.fillStyle=c||'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y+1)}
+function arc(a,b,c,W,col){const r=Math.max(18,W/22);let s=Math.atan2(a.y-b.y,a.x-b.x),e=Math.atan2(c.y-b.y,c.x-b.x),d=e-s;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+  ctx.strokeStyle=col;ctx.lineWidth=Math.max(3,W/180);ctx.beginPath();ctx.arc(b.x,b.y,r,s,s+d,d<0);ctx.stroke()}
+const mx=(p,W)=>mirror?{...p,x:W-p.x}:p;
+
+function fitFrame(l,W,H,now){
+  if(!l){ctx.restore();$('tag').style.display='block';$('tag').textContent='Kişi bulunamadı';return}
+  ctx.lineWidth=Math.max(3,W/150);ctx.lineCap='round';ctx.strokeStyle='rgba(15,163,154,.9)';
+  CON.forEach(([a,b])=>{if((l[a].visibility??1)>.5&&(l[b].visibility??1)>.5){ctx.beginPath();ctx.moveTo(l[a].x*W,l[a].y*H);ctx.lineTo(l[b].x*W,l[b].y*H);ctx.stroke()}});
+  ctx.restore();
+  const e=EX[ex];$('tag').style.display='block';$('tag').textContent=e.n+' · '+e.v;
+  if(e.free){
+    const out=[];for(const k of ['L','R']){const g={};for(const j in SD[k])g[j]=P(l,SD[k][j],W,H);
+      [[g.s,g.e,g.w,'dirsek'],[g.h,g.s,g.e,'omuz'],[g.s,g.h,g.k,'kalça'],[g.h,g.k,g.a,'diz']].forEach(([a,b,c,n])=>{if(a.v>.5&&b.v>.5&&c.v>.5){const v=a3(a,b,c);ctx.save();if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}arc(a,b,c,W,'#fff');ctx.restore();const m=mx(b,W);label(m.x,m.y-W/16,v.toFixed(0)+'°',W);out.push((k==='L'?'Sol ':'Sağ ')+n+' '+v.toFixed(0)+'°')}})}
+    if(now-FS.lastT>300){FS.lastT=now;$('fFb').textContent=out.join(' · ')||'Eklemler görünmüyor.'}
+    return;
+  }
+  let ok,v,arcs,iss;
+  if(e.custom){const r=e.custom(l,W,H);ok=r.ok;v=r.v;arcs=r.arcs;iss=r.iss;if(!ok){$('fFb').textContent=r.miss;return}}
+  else{const g=limb(l,W,H,e.keys);ok=g.ok;if(!ok){$('fFb').textContent='Gerekli eklemler görünmüyor; kameraya '+e.v+' dur, tüm vücudun kadrajda olsun.';return}v=e.val(g);arcs=e.arcs(g);iss=e.form(g)}
+  FS.ema=FS.ema==null?v:FS.ema+.45*(v-FS.ema);const val=FS.ema;
+  arcs.forEach(([a,b,c],i)=>{const an=a3(a,b,c);ctx.save();if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}arc(a,b,c,W,i?'rgba(255,255,255,.7)':'#ffd23f');ctx.restore();const m=mx(b,W);label(m.x+(i?0:W/12),m.y-(i?W/16:0),an.toFixed(0)+'°',W,i?'#fff':'#ffd23f')});
+  const dt=FS.lastT?Math.min(now-FS.lastT,300):0;FS.lastT=now;
+  if(e.hold){
+    FS.hold+=dt;if(!iss.length)FS.holdGood+=dt;
+    $('fCnt').textContent=Math.floor(FS.hold/1000);$('fFull').textContent=Math.floor(FS.holdGood/1000);$('fAng').textContent=val.toFixed(0)+'°';
+    $('fFb').textContent=iss[0]||'Form iyi — düz çizgi ('+val.toFixed(0)+'°). Devam!';$('fFb').style.color=iss.length?'var(--bad)':'var(--ok)';return;
+  }
+  const down=e.dir<0,inAct=down?val<=e.act:val>=e.act,atRest=down?val>=e.rest:val<=e.rest;
+  if(FS.phase==='rest'){if(inAct){FS.phase='act';FS.ext=val;FS.t0=now;FS.issues=new Set();FS.snapNow=true}}
+  else{
+    if(down?val<FS.ext:val>FS.ext){FS.ext=val;FS.snapNow=true}
+    iss.forEach(t=>FS.issues.add(t.replace(/ \(.*?\)/,'')));
+    if(atRest){finishRep(e,now);FS.phase='rest'}
+  }
+  if(FS.snapNow){FS.snapNow=false;const sw=Math.round(W/2.5),sh=Math.round(H/2.5);if(snapC.width!==sw){snapC.width=sw;snapC.height=sh}snapX.drawImage(cv,0,0,sw,sh)}
+  $('fAng').textContent=val.toFixed(0)+'°';
+  const reached=FS.phase==='act'&&(down?FS.ext<=e.tgt:FS.ext>=e.tgt);
+  $('fFb').style.color=iss.length?'var(--bad)':'';
+  $('fFb').textContent=iss[0]||(FS.phase==='act'?(reached?'Hedefe ulaştın ✓ — şimdi geri dön':(down?'Biraz daha in':'Biraz daha it')+' (hedef '+(down?'≤':'≥')+e.tgt+'°)'):'Hazır — '+e.lab+' '+val.toFixed(0)+'°');
+}
+function finishRep(e,now){
+  const full=e.dir<0?FS.ext<=e.tgt:FS.ext>=e.tgt,dur=(now-FS.t0)/1000;let img='';try{img=snapC.toDataURL('image/jpeg',.7)}catch(_){}
+  FS.reps.push({ext:FS.ext,full,g:e.grade(FS.ext),iss:[...FS.issues],dur,img});
+  tone(full&&!FS.issues.size?1046:440,.15,.12);
+  const n=FS.reps.length,f=FS.reps.filter(r=>r.full).length,avg=FS.reps.reduce((t,r)=>t+r.ext,0)/n;
+  $('fCnt').textContent=n;$('fFull').textContent=f;$('fSum').textContent='ort. '+avg.toFixed(0)+'° · en iyi '+(e.dir<0?Math.min(...FS.reps.map(r=>r.ext)):Math.max(...FS.reps.map(r=>r.ext))).toFixed(0)+'°';
+  $('fReps').innerHTML='<table class="reps"><thead><tr><th></th><th>#</th><th>Açı</th><th>Değerlendirme</th><th>Süre</th></tr></thead><tbody>'+FS.reps.map((r,i)=>[r,i]).reverse().map(([r,i])=>`<tr><td>${r.img?`<img src="${r.img}" alt="">`:''}</td><td class="n">${i+1}</td><td class="n" style="color:${r.full?'var(--ok)':'var(--warn)'}">${r.ext.toFixed(0)}°</td><td>${esc(r.g)}${r.iss.length?`<br><small style="color:var(--bad)">${r.iss.map(esc).join('<br>')}</small>`:''}</td><td class="n">${r.dur.toFixed(1)} sn</td></tr>`).join('')+'</tbody></table>';
+}
+window.__postur={feed:onRes,setMode:m=>{mode=m},app:setApp,ex:k=>{ex=k;renderExs();resetSet()}};
 }
 </script>
 </body>
