@@ -6,9 +6,11 @@
 <meta name="theme-color" content="#0b1416">
 <title>Postür ve hareket analizi</title>
 <meta name="description" content="Kamerayla canlı postür analizi: boyun, gövde, omuz ve baş açılarını ölçer, 5 saniye sabit kalınca o açının fotoğrafını otomatik çeker.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Plus Jakarta Sans (OFL), değişken font: tek dosya 400–800 kalınlıkları kapsar. Yerelde; dış siteye bağımlılık yok. */
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/plus-jakarta-sans-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* VOICE: sakin ve klinik — fizyoterapistin ölçüm cihazı
    IDEA: ölçüm cihazı ekranı + çekilen pozların kartları (röntgen arşivi gibi)
    PICTURE: canlı kamera sahnesi, iskelet ve geri sayım halkası
@@ -41,7 +43,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </style>
 <header class="top">
   <div><h1>Postür &amp; hareket analizi</h1><p>Görüntü sadece cihazında işlenir.</p></div>
-  <div class="tr"><div class="seg" role="tablist"><button data-app="posture" class="sel">Postür</button><button data-app="fit">Fitness</button></div>
+  <div class="tr"><div class="seg" role="tablist" aria-label="Mod"><button role="tab" id="tabP" aria-controls="pPanel" aria-selected="true" data-app="posture" class="sel">Postür</button><button role="tab" id="tabF" aria-controls="fPanel" aria-selected="false" tabindex="-1" data-app="fit">Fitness</button></div>
   <span class="chip" id="chip"><i id="dot"></i><span id="chipT">Hazır değil</span></span></div>
 </header>
 <main class="layout">
@@ -107,7 +109,7 @@ body.lock{overflow:hidden}
 <p class="msg" id="msg">İlk açılışta model yaklaşık 15 MB indirir.</p>
 </section>
 
-<aside class="panel"><div id="pPanel" class="pstack">
+<aside class="panel"><div id="pPanel" class="pstack" role="tabpanel" aria-labelledby="tabP">
 <style>
 .panel{display:flex;flex-direction:column;gap:14px}
 .pstack{display:flex;flex-direction:column;gap:14px}[hidden]{display:none!important}
@@ -206,7 +208,7 @@ ul.tips{margin:0;padding-left:20px}ul.tips li{margin:5px 0;font-size:15px}
     </ul></details>
   </div>
 </div>
-<div id="fPanel" class="pstack" hidden>
+<div id="fPanel" class="pstack" role="tabpanel" aria-labelledby="tabF" hidden>
 <style>
 .exs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .exs button{min-height:52px;font-size:14px;flex-direction:column;gap:0;line-height:1.2}
@@ -311,7 +313,10 @@ $('file').addEventListener('change',async e=>{
     vid.src=url;vid.loop=true;await vid.play().catch(()=>{});mode='video';
     $('ov').style.display='none';resetSes();chip('Video','var(--ac)');loop();msg('Video analiz ediliyor. 5 sn sabit kalan anlar otomatik çekilir.');
   }else{
-    const img=new Image();img.onload=async()=>{mode='img';$('ov').style.display='none';resetSes();chip('Fotoğraf','var(--ac)');await pose.send({image:img});if(lastA)capture(lastA);msg('Fotoğraf analiz edildi ve pozlara eklendi.')};img.src=url;
+    const img=new Image();img.onload=async()=>{mode='img';$('ov').style.display='none';resetSes();chip('Fotoğraf','var(--ac)');lastA=null;await pose.send({image:img});
+      if(appMode!=='posture')msg('Fotoğraf analiz edildi; eklem açıları görüntüde.');
+      else if(lastA){capture(lastA);msg('Fotoğraf analiz edildi ve pozlara eklendi.')}
+      else msg('Fotoğrafta kişi bulunamadı; baş ve omuzların göründüğü bir fotoğraf seç.')};img.src=url;
   }
   e.target.value='';
 });
@@ -578,10 +583,12 @@ function resetSet(){Object.assign(FS,{reps:[],phase:'rest',ext:null,ema:null,hol
 $('exs').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;ex=b.dataset.ex;renderExs();resetSet()});
 $('fReset').onclick=resetSet;
 function hudSync(){$('hud').style.display='flex';$('hC').textContent=$('fCnt').textContent;$('hA').textContent=$('fAng').textContent;$('hT').textContent=$('fFb').textContent;$('hT').style.color=$('fFb').style.color==='var(--bad)'?'#ff8a80':''}
-function setApp(m){appMode=m;$('hud').style.display='none';document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('sel',b.dataset.app===m));$('pPanel').hidden=m!=='posture';$('fPanel').hidden=m!=='fit';$('cd').style.display='none';$('ring').style.display='none';
+function setApp(m){appMode=m;$('hud').style.display='none';document.querySelectorAll('.seg button').forEach(b=>{const on=b.dataset.app===m;b.classList.toggle('sel',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});$('pPanel').hidden=m!=='posture';$('fPanel').hidden=m!=='fit';$('cd').style.display='none';$('ring').style.display='none';
   if(m==='fit'){renderExs();resetSet();$('ovt').textContent='Hareketi listeden seç. Telefonu sabitle, tüm vücudun kadraja girsin; her tekrar otomatik sayılır.'}else{$('ovt').textContent=ovPost}}
 const ovPost=$('ovt').textContent;
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setApp(b.dataset.app));
+// Sekmeler arasında ok tuşlarıyla gezinme (ARIA tab deseni)
+document.querySelector('.seg').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();const m=appMode==='posture'?'fit':'posture';setApp(m);document.querySelector(`.seg [data-app="${m}"]`).focus()});
 
 function label(x,y,t,W,c){const fs=Math.max(14,W/26);ctx.font=`800 ${fs}px "Plus Jakarta Sans",sans-serif`;const w=ctx.measureText(t).width+fs*.7,h=fs*1.45;
   x=Math.min(Math.max(x,w/2+2),W-w/2-2);ctx.fillStyle='rgba(7,16,18,.78)';ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-h/2,w,h,h/2):ctx.rect(x-w/2,y-h/2,w,h);ctx.fill();ctx.fillStyle=c||'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y+1)}

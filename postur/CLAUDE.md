@@ -8,10 +8,11 @@ Kullanıcıyla Türkçe konuş; arayüz metinleri Türkçe.
 - `index.html` — tüm uygulama: HTML, CSS ve JS tek dosyada. Build, paket yöneticisi ya da framework yok.
 - `mp/` — MediaPipe Pose (legacy solution, npm `@mediapipe/pose@0.5.1675469404`) dosyaları, depoda yerel olarak duruyor.
   `pose.setOptions({modelComplexity:1})` → `pose_landmark_full.tflite` kullanılıyor. Bu dosyaları silme ya da CDN'e taşıma; sayfa dış siteye bağımlı olmasın diye yerelde.
+- `fonts/` — Plus Jakarta Sans (OFL) değişken font, yalnızca `latin` ve `latin-ext` alt kümeleri (Türkçe karakterler bunlarda). `index.html` başındaki `@font-face` ile yükleniyor; Google Fonts'a bağlantı yok.
 
 ## Mimari (index.html içindeki script)
 - `initPose()` modeli yükler; `startCam()` kamerayı açar (`getUserMedia`), `widen()` en düşük zoom'u uygular ve arka kamerada ultra geniş lensi (`WIDE` regex) otomatik seçer. `loop()` her karede `pose.send` çağırır, sonuç `onRes()`'e gelir.
-- İki mod: `appMode = 'posture' | 'fit'` (üstteki Postür/Fitness sekmeleri, `setApp()`).
+- İki mod: `appMode = 'posture' | 'fit'` (üstteki Postür/Fitness sekmeleri, `setApp()`). Sekmeler ARIA tab deseninde (`role="tab"`, `aria-selected`, ok tuşlarıyla geçiş); `setApp()` bu öznitelikleri günceller.
 - **Postür modu**
   - `analyze()` görünümü (yan/ön) histerezisle seçer (`viewSide`, omuz genişliği / gövde boyu oranı) ve metrikleri hesaplar.
   - Eşikler `DEF` nesnesinde: `t:[normal, hafif, orta]`, üstü "belirgin"; `grade()` puanı ve seviyeyi verir. Değerler araştırmaya dayalı (FNTA seviyeleri, RULA, Raine & Twomey 1997); kaynaklar sayfadaki "Referans değerler" kartında. Eşik değiştirirsen o tabloyu da güncelle.
