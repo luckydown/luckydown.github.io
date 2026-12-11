@@ -1,0 +1,34 @@
+# Postür ve hareket analizi (`/postur`)
+
+Kamerayla postür ve egzersiz açısı ölçen tek sayfalık web uygulaması.
+Canlı adres: https://luckydown.github.io/postur/ (GitHub Pages, `main` dalı, derleme adımı yok).
+Kullanıcıyla Türkçe konuş; arayüz metinleri Türkçe.
+
+## Dosyalar
+- `index.html` — tüm uygulama: HTML, CSS ve JS tek dosyada. Build, paket yöneticisi ya da framework yok.
+- `mp/` — MediaPipe Pose (legacy solution, npm `@mediapipe/pose@0.5.1675469404`) dosyaları, depoda yerel olarak duruyor.
+  `pose.setOptions({modelComplexity:1})` → `pose_landmark_full.tflite` kullanılıyor. Bu dosyaları silme ya da CDN'e taşıma; sayfa dış siteye bağımlı olmasın diye yerelde.
+
+## Mimari (index.html içindeki script)
+- `initPose()` modeli yükler; `startCam()` kamerayı açar (`getUserMedia`), `widen()` en düşük zoom'u uygular ve arka kamerada ultra geniş lensi (`WIDE` regex) otomatik seçer. `loop()` her karede `pose.send` çağırır, sonuç `onRes()`'e gelir.
+- İki mod: `appMode = 'posture' | 'fit'` (üstteki Postür/Fitness sekmeleri, `setApp()`).
+- **Postür modu**
+  - `analyze()` görünümü (yan/ön) histerezisle seçer (`viewSide`, omuz genişliği / gövde boyu oranı) ve metrikleri hesaplar.
+  - Eşikler `DEF` nesnesinde: `t:[normal, hafif, orta]`, üstü "belirgin"; `grade()` puanı ve seviyeyi verir. Değerler araştırmaya dayalı (FNTA seviyeleri, RULA, Raine & Twomey 1997); kaynaklar sayfadaki "Referans değerler" kartında. Eşik değiştirirsen o tabloyu da güncelle.
+  - Metrikler EMA ile yumuşatılıyor (`EM`, `sScore`).
+  - `autoShot()` 5 sn hareketsizlikte (`HOLD`, `STILL_V`, `MOVE_V`) otomatik poz çeker; `capture()` / `renderShots()`.
+  - Uyarı: 30 sn sürekli skor < 50.
+- **Fitness modu**
+  - Hareketler `EX` nesnesinde (squat, pushup, curl, press, lunge, plank, free). Her biri: `keys`, `dir` (-1 açı azalırken aktif), `rest`/`act`/`tgt` eşikleri, `val`, `arcs`, `form`, `grade`, `ref` (form notları). `press` ve `lunge` iki taraflı olduğu için `custom()` kullanıyor.
+  - `fitFrame()` açıları çizer ve tekrar durum makinesini (`FS.phase` rest/act) çalıştırır; `finishRep()` tekrarı en uç anın fotoğrafıyla listeler. `hudSync()` sahnedeki büyük göstergeyi günceller.
+- Yardımcılar: `a3()` üç nokta iç açısı, `fromV()` dikeyle açı, `tiltH()` yatayla açı. Koordinatlar piksel (landmark × W/H).
+- Ön kamerada görüntü aynalı çiziliyor (`mirror`); canvas'a yazı yazarken `mx()` ile x'i çevir.
+
+## Test
+- Yerelde: depo kökünde `python3 -m http.server 8767`, sonra http://localhost:8767/postur/ (kamera için localhost ya da HTTPS gerekir).
+- Kamerasız test kancası: `window.__postur.feed({image, poseLandmarks})`, `__postur.setMode('cam'|'img')`, `__postur.app('posture'|'fit')`, `__postur.ex('squat')`. Playwright ile sahte landmark dizileri besleyerek tekrar sayımı ve açılar doğrulanabilir.
+- Gerçek kullanım telefonda (Chrome / Safari). Mobil yerleşimi (390 px genişlik) kontrol et.
+
+## Kurallar
+- Depo kullanıcının GitHub Pages sitesi; `hava-gitari/`, `privacy/` vb. başka projeler de var — onlara dokunma.
+- Ölçümler tıbbi tanı değil; arayüzdeki bu uyarıyı koru.
