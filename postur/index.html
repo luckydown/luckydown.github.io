@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1416">
+<meta name="theme-color" content="#081619">
 <title>Postür ve hareket analizi</title>
 <meta name="description" content="Kamerayla canlı postür analizi: boyun, gövde, omuz ve baş açılarını ölçer, 5 saniye sabit kalınca o açının fotoğrafını otomatik çeker.">
 <link rel="preload" href="fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -14,11 +14,11 @@
 /* VOICE: sakin ve klinik — fizyoterapistin ölçüm cihazı
    IDEA: ölçüm cihazı ekranı + çekilen pozların kartları (röntgen arşivi gibi)
    PICTURE: canlı kamera sahnesi, iskelet ve geri sayım halkası
-   COLOUR and TYPE: koyu petrol sahne, açık klinik zemin, tek turkuaz vurgu; Plus Jakarta Sans
+   COLOUR and TYPE: her iki temada koyu petrol cihaz ekranı, tek turkuaz vurgu; Plus Jakarta Sans
    LAYOUT: mobilde sahne en üstte tam genişlik; geniş ekranda sahne solda, panel sağda */
-:root{color-scheme:light dark;--bg:light-dark(#eef3f2,#0b1416);--card:light-dark(#ffffff,#131f22);--ink:light-dark(#0c1d20,#e8f0f0);--mut:light-dark(#5b6f72,#8fa4a7);--line:light-dark(#d9e3e2,#22343a);--ac:#0fa39a;--ok:#19a463;--warn:#e3a008;--bad:#e0453b}
+:root{color-scheme:dark;--bg:#081619;--card:#0f2327;--card2:#132c31;--ink:#e9f4f3;--mut:#93b3b5;--line:#1e3b40;--ac:#1cc3b5;--on:#032522;--ok:#2fc27a;--warn:#f0b429;--bad:#ff6b5e}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:radial-gradient(1100px 620px at 18% -12%,#0f3a3d 0%,transparent 62%),var(--bg);background-color:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;min-height:100svh}
 button,label.btn{font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;min-height:46px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;position:relative}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,label.btn:focus-within{outline:3px solid var(--ac);outline-offset:2px}
@@ -29,20 +29,24 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <body>
 <style>
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 12px;max-width:1240px;margin:0 auto}
-.top h1{margin:0;font-size:clamp(22px,4.6vw,30px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
-.top p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:44px;height:44px;flex:none}
+@media(max-width:480px){.brand svg{display:none}}
+.top h1{margin:0;font-size:clamp(22px,4.6vw,32px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+.top p{margin:3px 0 0;color:var(--mut);font-size:14px}
 .tr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px}
 .seg button{min-height:38px;border:0;background:none;border-radius:11px;padding:0 14px;font-size:14px}
-.seg button.sel{background:var(--ac);color:#fff}
+.seg button.sel{background:var(--ac);color:var(--on)}
 @media(max-width:480px){.chip{display:none}}
 .chip{font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
 .chip i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:1px}
-.layout{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) calc(32px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
-@media(max-width:880px){.layout{grid-template-columns:minmax(0,1fr);padding:0 0 calc(32px + env(safe-area-inset-bottom))}.panel{padding:0 16px}}
+.layout{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:880px){.layout{grid-template-columns:minmax(0,1fr);padding:0 0 32px}.panel{padding:0 16px}}
 </style>
 <header class="top">
-  <div><h1>Postür &amp; hareket analizi</h1><p>Görüntü sadece cihazında işlenir.</p></div>
+  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#10363a"/><path d="M22 7v30" stroke="#1cc3b5" stroke-width="2" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="22" cy="13" r="3.4" fill="#e9f4f3"/><circle cx="22" cy="22" r="3.4" fill="#e9f4f3"/><circle cx="22" cy="31" r="3.4" fill="#1cc3b5"/></svg>
+  <div><h1>Postür &amp; hareket analizi</h1><p>Görüntü sadece cihazında işlenir.</p></div></div>
   <div class="tr"><div class="seg" role="tablist" aria-label="Mod"><button role="tab" id="tabP" aria-controls="pPanel" aria-selected="true" data-app="posture" class="sel">Postür</button><button role="tab" id="tabF" aria-controls="fPanel" aria-selected="false" tabindex="-1" data-app="fit">Fitness</button></div>
   <span class="chip" id="chip"><i id="dot"></i><span id="chipT">Hazır değil</span></span></div>
 </header>
@@ -64,9 +68,10 @@ body.lock{overflow:hidden}
 .hud .ht{font-size:clamp(14px,3.8vw,18px);font-weight:700;line-height:1.25}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:28px;color:#e8f0f0;background:radial-gradient(120% 80% at 50% 30%,#123236 0%,#071012 70%)}
-.ov p{margin:0;max-width:32ch;color:#a9bfc1;font-size:15px}
+.ov p{margin:0;max-width:36ch;color:#b4cccd;font-size:15px}
 .ov .fig{width:120px;height:120px}
-.go{background:var(--ac);border-color:var(--ac);color:#fff;font-size:17px;min-height:54px;padding:0 28px;border-radius:16px}
+.go{background:var(--ac);border-color:var(--ac);color:var(--on);font-size:17px;min-height:54px;padding:0 28px;border-radius:16px;box-shadow:0 10px 30px -10px rgba(28,195,181,.7)}
+.ov .fig{width:min(210px,50%);height:auto}
 .tag{position:absolute;left:12px;top:12px;background:rgba(7,16,18,.7);backdrop-filter:blur(6px);color:#fff;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700;display:none}
 .ring{position:absolute;right:12px;top:12px;width:74px;height:74px;display:none}
 .ring b{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:24px;font-weight:800}
@@ -78,7 +83,7 @@ body.lock{overflow:hidden}
 .bar1{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}
 @media(max-width:560px){.bar1{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:880px){.bar1{padding:0 16px}}
-.bar1 button,.bar1 label.btn{flex-direction:column;gap:2px;min-height:62px;font-size:12px;font-weight:600;padding:6px}
+.bar1 button,.bar1 label.btn{flex-direction:column;gap:2px;min-height:62px;font-size:13px;font-weight:600;padding:6px}
 .bar1 input{position:absolute;opacity:0;width:1px;height:1px}
 .bar1 .on{border-color:var(--ac);color:var(--ac)}
 .msg{margin:10px 0 0;font-size:14px;color:var(--mut);min-height:21px}
@@ -87,13 +92,25 @@ body.lock{overflow:hidden}
 <div class="stage" id="stage">
   <canvas id="cv"></canvas>
   <span class="tag" id="tag"></span>
-  <div class="ring" id="ring"><svg viewBox="0 0 74 74" width="74" height="74"><circle cx="37" cy="37" r="32" fill="rgba(7,16,18,.7)" stroke="rgba(255,255,255,.15)" stroke-width="6"/><circle id="ringArc" cx="37" cy="37" r="32" fill="none" stroke="#0fa39a" stroke-width="6" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="201" transform="rotate(-90 37 37)"/></svg><b id="ringT">–</b></div>
+  <div class="ring" id="ring"><svg viewBox="0 0 74 74" width="74" height="74"><circle cx="37" cy="37" r="32" fill="rgba(7,16,18,.7)" stroke="rgba(255,255,255,.15)" stroke-width="6"/><circle id="ringArc" cx="37" cy="37" r="32" fill="none" stroke="#1cc3b5" stroke-width="6" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="201" transform="rotate(-90 37 37)"/></svg><b id="ringT">–</b></div>
   <div class="cd" id="cd"><div class="c"><svg viewBox="0 0 44 44" width="44" height="44"><circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="4"/><circle id="cdArc" cx="22" cy="22" r="19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 22 22)"/></svg><b id="cdN">5</b></div><span id="cdT">Sabit kal</span></div>
   <div class="hud" id="hud"><div class="hc" id="hC">0</div><div class="hm"><div class="ha" id="hA">–</div><div class="ht" id="hT">Hazır</div></div></div>
   <button class="xbtn" id="xFull">Küçült ✕</button>
   <div class="flash" id="flash"></div>
   <div class="ov" id="ov">
-    <svg class="fig" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="#0fa39a" stroke-opacity=".25" stroke-width="2" stroke-dasharray="4 6"/><circle cx="60" cy="28" r="9" fill="none" stroke="#0fa39a" stroke-width="3.5"/><path d="M60 37v34M40 48h40M60 71l-13 24M60 71l13 24" stroke="#0fa39a" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M92 20v12M86 26h12" stroke="#e8f0f0" stroke-width="2.5" stroke-linecap="round"/></svg>
+    <svg class="fig" viewBox="0 0 160 224" aria-hidden="true">
+      <ellipse cx="86" cy="212" rx="40" ry="6" fill="#000" opacity=".35"/>
+      <path d="M80 6v204" stroke="#e9f4f3" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="4 5"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="113" cy="29" r="15" stroke="#f0b429" stroke-width="2.5" stroke-dasharray="5 4" opacity=".85"/>
+        <path d="M80 68L107.5 32.4" stroke="#f0b429" stroke-width="2"/>
+        <path d="M80 46A22 22 0 0 1 93.4 50.6" stroke="#f0b429" stroke-width="2.5"/>
+        <circle cx="84" cy="34" r="15" stroke="#1cc3b5" stroke-width="4"/>
+        <path d="M80 50v18q7 30 2 56l2 44-2 38h16M80 72l7 32 8 18" stroke="#1cc3b5" stroke-width="4.5"/>
+      </g>
+      <g fill="#fff"><circle cx="80" cy="36" r="4"/><circle cx="80" cy="68" r="4.5"/><circle cx="82" cy="124" r="4.5"/><circle cx="84" cy="168" r="4"/><circle cx="82" cy="206" r="4"/></g>
+      <circle cx="107.5" cy="32.4" r="3.5" fill="#f0b429"/><text x="100" y="62" fill="#f0b429" font-size="13" font-weight="800" font-family="Plus Jakarta Sans,system-ui,sans-serif">38°</text>
+    </svg>
     <p id="ovt">Telefonu omuz yüksekliğinde, dik ve sabit koy; 1,5–3 m uzaklaş. Önce karşıdan, sonra tam yandan dur — her açıda 5 saniye kıpırdamazsan fotoğraf kendiliğinden çekilir.</p>
     <button class="go" id="start">Kamerayı başlat</button>
   </div>
@@ -113,8 +130,12 @@ body.lock{overflow:hidden}
 <style>
 .panel{display:flex;flex-direction:column;gap:14px}
 .pstack{display:flex;flex-direction:column;gap:14px}[hidden]{display:none!important}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
-.card h2{font-size:16px;margin:0 0 10px;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.card h2{font-size:17px;margin:0 0 12px;font-weight:800}
+.card.hero{background:linear-gradient(160deg,var(--card2),var(--card))}
+.gauge{position:relative;height:10px;border-radius:6px;margin:16px 0 4px;background:linear-gradient(90deg,var(--bad) 0 40%,var(--warn) 40% 70%,var(--ok) 70%)}
+.gauge i{position:absolute;top:50%;left:0;width:18px;height:18px;border-radius:50%;background:var(--ink);border:4px solid var(--bg);transform:translate(-50%,-50%);transition:left .3s;display:none}
+.gl{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}
 .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .hd span{color:var(--mut);font-size:13px}
 .score{display:flex;align-items:center;gap:16px}
@@ -142,11 +163,11 @@ body.lock{overflow:hidden}
 .shot .a a,.shot .a button{flex:1;min-height:36px;font-size:12px;border-radius:10px;padding:0 6px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.stats span{font-size:12px;color:var(--mut)}
+.stats span{font-size:13px;color:var(--mut)}
 #spark{width:100%;height:56px;display:block;margin-top:10px}
 ul.tips{margin:0;padding-left:20px}ul.tips li{margin:5px 0;font-size:15px}
 </style>
-  <div class="card"><div class="score"><b id="sc">–</b><div><div class="st" id="st">Henüz ölçüm yok</div><div class="vw" id="view">Görünüm: –</div></div></div><p class="qn" id="qn"></p></div>
+  <div class="card hero"><div class="score"><b id="sc">–</b><div><div class="st" id="st">Henüz ölçüm yok</div><div class="vw" id="view">Görünüm: –</div></div></div><div class="gauge"><i id="gm"></i></div><div class="gl"><span>Kötü</span><span>Dikkat</span><span>İyi</span></div><p class="qn" id="qn"></p></div>
   <div class="card"><div class="hd"><h2>Çekilen pozlar</h2><span id="shotN">0</span></div><div id="shots"><p class="empty">5 saniye sabit durduğunda çekilen fotoğraflar, ölçümleriyle birlikte burada birikir. Hem karşıdan hem yandan birer poz al.</p></div></div>
   <div class="card"><h2>Canlı ölçümler</h2><div id="metrics"><p class="empty">Kamera seni görünce açılar burada belirir.</p></div></div>
   <div class="card"><h2>Bu oturum</h2>
@@ -161,6 +182,9 @@ ul.tips{margin:0;padding-left:20px}ul.tips li{margin:5px 0;font-size:15px}
 .ref th,.ref td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ref th:first-child,.ref td:first-child{text-align:left;white-space:normal}
 .ref thead th{border-top:0;color:var(--mut);font-weight:600}
+.ref thead th:not(:first-child)::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--c)}
+@media(max-width:520px){.ref th,.ref td{padding:7px 3px}.ref thead th:not(:first-child)::before{margin-right:3px;width:7px;height:7px}.ref th:first-child,.ref td:first-child{padding-left:0}}
+.ref thead th:nth-child(2){--c:var(--ok)}.ref thead th:nth-child(3){--c:#b8d65a}.ref thead th:nth-child(4){--c:var(--warn)}.ref thead th:nth-child(5){--c:var(--bad)}
 .ref .scroll{overflow-x:auto}
 .ref ol,.ref ul{margin:0;padding-left:20px;font-size:14px}.ref li{margin:5px 0}
 .ref .note{font-size:13px;color:var(--mut);margin:10px 0 0}
@@ -213,10 +237,10 @@ ul.tips{margin:0;padding-left:20px}ul.tips li{margin:5px 0;font-size:15px}
 .exs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .exs button{min-height:52px;font-size:14px;flex-direction:column;gap:0;line-height:1.2}
 .exs button small{font-weight:600;color:var(--mut);font-size:11px}
-.exs button.sel{background:var(--ac);border-color:var(--ac);color:#fff}.exs button.sel small{color:#dff6f4}
+.exs button.sel{background:var(--ac);border-color:var(--ac);color:var(--on)}.exs button.sel small{color:#06433e}
 .cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .cnt b{display:block;font-size:40px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
-.cnt span{font-size:12px;color:var(--mut)}
+.cnt span{font-size:13px;color:var(--mut)}
 .fb{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:15px;font-weight:600}
 .reps{width:100%;border-collapse:collapse;font-size:13px}
 .reps th,.reps td{padding:8px 5px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
@@ -247,6 +271,11 @@ ul.tips{margin:0;padding-left:20px}ul.tips li{margin:5px 0;font-size:15px}
 </div>
 </aside>
 </main>
+<style>
+.foot{max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) calc(28px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;color:var(--mut);font-size:13px}
+.foot p{margin:0;max-width:70ch}.foot a{color:var(--ac);font-weight:700;text-decoration:none}.foot a:hover{text-decoration:underline}
+</style>
+<footer class="foot"><p>Ölçümler tıbbi tanı değildir; kendi duruşunu zaman içinde karşılaştırmak içindir. Kamera görüntüsü cihazından çıkmaz, hiçbir yere gönderilmez.</p><a href="/">LuckyDown</a></footer>
 <video id="vid" playsinline muted style="display:none"></video>
 <script src="mp/pose.js"></script>
 <script>
@@ -259,7 +288,7 @@ const ses={good:0,tot:0,alerts:0,lastT:0,hist:[]};
 const still={since:0,prev:null,prevT:0,v:1,cool:false,coolT:0};
 const HOLD=5000,STILL_V=.16,MOVE_V=.45;
 let shots=[];
-const col=s=>s>=70?'#19a463':s>=40?'#e3a008':'#e0453b';
+const col=s=>s>=70?'#2fc27a':s>=40?'#f0b429':'#ff6b5e';
 const deg=r=>r*180/Math.PI;
 const sc=(v,g,b)=>v<=g?100:v>=b?0:Math.round(100*(b-v)/(b-g));
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -500,7 +529,7 @@ $('shots').addEventListener('click',e=>{const b=e.target.closest('[data-del]');i
 function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function ui(A){
   const s=A.score,c=col(s);
-  $('sc').textContent=s;$('sc').style.color=c;
+  $('sc').textContent=s;$('sc').style.color=c;$('gm').style.display='block';$('gm').style.left=s+'%';
   $('st').textContent=s>=70?'Duruş iyi':s>=40?'Dikkat: duruş bozuluyor':'Kötü duruş';
   $('view').textContent='Görünüm: '+(A.side?'yan profil':'karşıdan')+(calib&&!A.side?' · kalibreli':'')+' · güvenilirlik: '+A.q;$('qn').textContent=A.qn;$('qn').style.display=A.qn?'block':'none';
   $('ring').style.display='block';$('ringT').textContent=s;$('ringArc').style.stroke=c;$('ringArc').style.strokeDashoffset=(201*(1-s/100)).toFixed(1);
@@ -520,7 +549,7 @@ function ui(A){
     $('tTot').textContent=fmt(ses.tot);$('tGood').textContent=ses.tot>2000?Math.round(ses.good/ses.tot*100)+'%':'–';$('tAl').textContent=ses.alerts;
     ses.hist.push(s);if(ses.hist.length>120)ses.hist.shift();
     const h=ses.hist,n=h.length;if(n>1){const pts=h.map((v,i)=>`${(i/(n-1)*300).toFixed(1)},${(54-v*.5).toFixed(1)}`).join(' ');
-    $('spark').innerHTML=`<line x1="0" x2="300" y1="19" y2="19" stroke="#19a463" stroke-dasharray="4 4" opacity=".5"/><polyline points="${pts}" fill="none" stroke="#0fa39a" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`}
+    $('spark').innerHTML=`<line x1="0" x2="300" y1="19" y2="19" stroke="#2fc27a" stroke-dasharray="4 4" opacity=".5"/><polyline points="${pts}" fill="none" stroke="#1cc3b5" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`}
   }
 }
 // ===== FITNESS MODU =====
@@ -598,7 +627,7 @@ const mx=(p,W)=>mirror?{...p,x:W-p.x}:p;
 
 function fitFrame(l,W,H,now){
   if(!l){ctx.restore();$('tag').style.display='block';$('tag').textContent='Kişi bulunamadı';return}
-  ctx.lineWidth=Math.max(3,W/150);ctx.lineCap='round';ctx.strokeStyle='rgba(15,163,154,.9)';
+  ctx.lineWidth=Math.max(3,W/150);ctx.lineCap='round';ctx.strokeStyle='rgba(28,195,181,.9)';
   CON.forEach(([a,b])=>{if((l[a].visibility??1)>.5&&(l[b].visibility??1)>.5){ctx.beginPath();ctx.moveTo(l[a].x*W,l[a].y*H);ctx.lineTo(l[b].x*W,l[b].y*H);ctx.stroke()}});
   ctx.restore();
   const e=EX[ex];$('tag').style.display='block';$('tag').textContent=e.n+' · '+e.v;

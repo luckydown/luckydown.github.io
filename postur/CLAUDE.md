@@ -32,4 +32,5 @@ Kullanıcıyla Türkçe konuş; arayüz metinleri Türkçe.
 
 ## Kurallar
 - Depo kullanıcının GitHub Pages sitesi; `hava-gitari/`, `privacy/` vb. başka projeler de var — onlara dokunma.
-- Ölçümler tıbbi tanı değil; arayüzdeki bu uyarıyı koru.
+- Ölçümler tıbbi tanı değil; arayüzdeki bu uyarıyı (Referans kartı ve footer) koru.
+- Tasarım: iki temada da koyu petrol "ölçüm cihazı" ekranı (`color-scheme:dark`), tek turkuaz vurgu `--ac`; vurgu üstündeki yazı `--on`. Renkler `:root` değişkenlerinde; JS'deki `col()` ve canvas renkleri aynı paletten (ok `#2fc27a`, warn `#f0b429`, bad `#ff6b5e`). Kamera açılış ekranındaki çizim (çekül çizgisi + öne kaymış baş, 38°) gerçek geometriyle çizildi; değiştirirsen açıyı yeniden hesapla.
