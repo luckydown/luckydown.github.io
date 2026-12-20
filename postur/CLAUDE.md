@@ -18,16 +18,19 @@ Kullanıcıyla Türkçe konuş; arayüz metinleri Türkçe.
   - Eşikler `DEF` nesnesinde: `t:[normal, hafif, orta]`, üstü "belirgin"; `grade()` puanı ve seviyeyi verir. Değerler araştırmaya dayalı (FNTA seviyeleri, RULA, Raine & Twomey 1997); kaynaklar sayfadaki "Referans değerler" kartında. Eşik değiştirirsen o tabloyu da güncelle.
   - Metrikler EMA ile yumuşatılıyor (`EM`, `sScore`).
   - `autoShot()` 5 sn hareketsizlikte (`HOLD`, `STILL_V`, `MOVE_V`) otomatik poz çeker; `capture()` / `renderShots()`.
+  - Kalıcı kayıt, yalnızca cihazda: pozlar IndexedDB'de (`store`: veritabanı `postur`, tablo `shots`, anahtar `id` = çekim zamanı ms, en fazla 12), kalibrasyon `localStorage['postur.calib']` içinde. Sayfa açılınca yüklenir. Footer'daki "yalnızca bu tarayıcıda saklanır" ifadesini koru.
+  - Oturum grafiği (`ses.hist`) tüm oturumu kapsar: saniyede bir örnek, 160'a ulaşınca ikişer birleşir ve aralık (`ses.hI`) iki katına çıkar.
   - Uyarı: 30 sn sürekli skor < 50.
 - **Fitness modu**
-  - Hareketler `EX` nesnesinde (squat, pushup, curl, press, lunge, plank, free). Her biri: `keys`, `dir` (-1 açı azalırken aktif), `rest`/`act`/`tgt` eşikleri, `val`, `arcs`, `form`, `grade`, `ref` (form notları), isteğe bağlı `pos`/`posMsg` (pozisyon ön koşulu: `pushup` ve `plank` için `flat` — omuz–ayak bileği çizgisi dikeyle `FLAT`=55°'den büyük açı yapmalı; değilse sayım/süre durur, tekrar durumu sıfırlanır). `press` ve `lunge` iki taraflı olduğu için `custom()` kullanıyor.
+  - Hareketler `EX` nesnesinde (squat, pushup, curl, press, lunge, plank, free). Her biri: `keys`, `dir` (-1 açı azalırken aktif), `rest`/`act`/`tgt` eşikleri, `val`, `arcs`, `form`, `grade`, `ref` (form notları), isteğe bağlı `pos`/`posMsg` (pozisyon ön koşulu: `pushup` ve `plank` için `flat` — omuz–ayak bileği çizgisi dikeyle `FLAT`=55°'den büyük açı yapmalı; değilse sayım/süre durur, tekrar durumu sıfırlanır). `press` ve `lunge` iki taraflı olduğu için `custom()` kullanıyor. `lunge` için tek bacağın (kalça–diz–ayak bileği) görünmesi yeterli; ikisi de görünüyorsa daha bükük diz ölçülür.
   - `fitFrame()` açıları çizer ve tekrar durum makinesini (`FS.phase` rest/act) çalıştırır; `finishRep()` tekrarı en uç anın fotoğrafıyla listeler. `hudSync()` sahnedeki büyük göstergeyi günceller.
 - Yardımcılar: `a3()` üç nokta iç açısı, `fromV()` dikeyle açı, `tiltH()` yatayla açı. Koordinatlar piksel (landmark × W/H).
 - Ön kamerada görüntü aynalı çiziliyor (`mirror`); canvas'a yazı yazarken `mx()` ile x'i çevir.
 
 ## Test
 - Yerelde: depo kökünde `python3 -m http.server 8767`, sonra http://localhost:8767/postur/ (kamera için localhost ya da HTTPS gerekir).
-- Kamerasız test kancası: `window.__postur.feed({image, poseLandmarks})`, `__postur.setMode('cam'|'img')`, `__postur.app('posture'|'fit')`, `__postur.ex('squat')`. Playwright ile sahte landmark dizileri besleyerek tekrar sayımı ve açılar doğrulanabilir.
+- **Otomatik test:** sunucu açıkken http://localhost:8767/postur/test.html — uygulamayı iframe'de açar, sahte landmark besler ve sonuçları tabloda gösterir (sekme başlığı `GEÇTİ n/n` ya da `KALDI`; `window.__testDone`). Tekrar sayımı, şınav ve plankta yatay duruş kontrolü, lunge, press, postür açıları ve poz kaydı kapsanıyor. Her değişiklikten sonra çalıştır; yeni hareket ya da eşik eklersen senaryosunu da ekle. Test bir poz kaydedip siler.
+- Kamerasız test kancası: `window.__postur.feed({image, poseLandmarks})`, `__postur.setMode('cam'|'img')`, `__postur.app('posture'|'fit')`, `__postur.ex('squat')`, `__postur.shot()` (son analizden poz çeker).
 - Gerçek kullanım telefonda (Chrome / Safari). Mobil yerleşimi (390 px genişlik) kontrol et.
 
 ## Kurallar

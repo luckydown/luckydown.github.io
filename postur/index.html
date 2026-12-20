@@ -156,6 +156,8 @@ body.lock{overflow:hidden}
 .shot .m{padding:8px 10px}
 .shot .t{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:700}
 .shot .t b{font-size:18px}
+.shot .dt{font-size:11px;color:var(--mut)}
+.keep{margin:10px 0 0;font-size:12px;color:var(--mut);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.keep button{min-height:34px;font-size:12px;padding:0 12px;border-radius:10px}
 .shot ul{list-style:none;margin:4px 0 6px;padding:0;font-size:12px;color:var(--mut)}
 .shot ul li{display:flex;justify-content:space-between;gap:6px}
 .shot ul li span:last-child{white-space:nowrap;font-weight:700;color:var(--ink)}
@@ -275,19 +277,24 @@ ul.tips{margin:0;padding-left:20px}ul.tips li{margin:5px 0;font-size:15px}
 .foot{max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) calc(28px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;color:var(--mut);font-size:13px}
 .foot p{margin:0;max-width:70ch}.foot a{color:var(--ac);font-weight:700;text-decoration:none}.foot a:hover{text-decoration:underline}
 </style>
-<footer class="foot"><p>Ölçümler tıbbi tanı değildir; kendi duruşunu zaman içinde karşılaştırmak içindir. Kamera görüntüsü cihazından çıkmaz, hiçbir yere gönderilmez.</p><a href="/">LuckyDown</a></footer>
+<footer class="foot"><p>Ölçümler tıbbi tanı değildir; kendi duruşunu zaman içinde karşılaştırmak içindir. Kamera görüntüsü cihazından çıkmaz, hiçbir yere gönderilmez; çekilen pozlar ve kalibrasyon yalnızca bu tarayıcıda saklanır.</p><a href="/">LuckyDown</a></footer>
 <video id="vid" playsinline muted style="display:none"></video>
 <script src="mp/pose.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),vid=$('vid');
-let pose=null,ready=false,busy=false,mode=null,facing='user',stream=null,mirror=true;
+let fileUrl=null,pose=null,ready=false,busy=false,mode=null,facing='user',stream=null,mirror=true;
 let viewSide=null,EM={},sScore=null,calib=null,last=null,soundOn=true,actx=null,badSince=0,lastBeep=0,lastA=null;
-const ses={good:0,tot:0,alerts:0,lastT:0,hist:[]};
+const ses={good:0,tot:0,alerts:0,lastT:0,hist:[],hT:0,hI:1000};
 const still={since:0,prev:null,prevT:0,v:1,cool:false,coolT:0};
 const HOLD=5000,STILL_V=.16,MOVE_V=.45;
 let shots=[];
+// Kalıcı kayıt yalnızca bu cihazda: pozlar IndexedDB'de (fotoğraflar büyük), kalibrasyon localStorage'da. Hiçbir yere gönderilmez.
+const store=(()=>{let dbp=null;
+  const db=()=>dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('postur',1);r.onupgradeneeded=()=>r.result.createObjectStore('shots',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>{dbp=null;no(r.error)}}));
+  const tx=(m,f)=>db().then(d=>new Promise((ok,no)=>{const t=d.transaction('shots',m),q=f(t.objectStore('shots'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)}));
+  return{all:()=>tx('readonly',o=>o.getAll()),put:v=>tx('readwrite',o=>o.put(v)),del:id=>tx('readwrite',o=>o.delete(id)),clear:()=>tx('readwrite',o=>o.clear())}})();
 const col=s=>s>=70?'#2fc27a':s>=40?'#f0b429':'#ff6b5e';
 const deg=r=>r*180/Math.PI;
 const sc=(v,g,b)=>v<=g?100:v>=b?0:Math.round(100*(b-v)/(b-g));
@@ -302,7 +309,7 @@ async function initPose(){
   pose=new Pose({locateFile:f=>'mp/'+f});
   pose.setOptions({modelComplexity:1,smoothLandmarks:true,minDetectionConfidence:.6,minTrackingConfidence:.7});
   pose.onResults(onRes);
-  await pose.initialize();
+  try{await pose.initialize()}catch(e){try{pose.close()}catch(_){}pose=null;chip('Model yok','var(--bad)');throw e}
   ready=true;msg('Model hazır.');
 }
 async function startCam(){
@@ -315,9 +322,10 @@ async function startCam(){
     stream=await navigator.mediaDevices.getUserMedia({video:vc,audio:false});
     vid.srcObject=stream;await vid.play();
     await widen();
-    const fm=stream.getVideoTracks()[0].getSettings?.().facingMode;if(fm)facing=fm==='user'?'user':'environment';
+    const tr0=stream.getVideoTracks()[0],fm=tr0.getSettings?.().facingMode;if(fm)facing=fm==='user'?'user':'environment';else if(devId&&tr0.label)facing=/back|rear|arka|environment/i.test(tr0.label)?'environment':'user';
     mirror=facing==='user';mode='cam';wake();
-    await initPose();if(lensNote)msg(lensNote);
+    try{await initPose()}catch(_){stopAll();$('ovt').textContent='Model yüklenemedi. İnternet bağlantını kontrol edip "Tekrar dene"ye bas.';$('start').textContent='Tekrar dene';msg('Model dosyaları indirilemedi.');return}
+    if(lensNote)msg(lensNote);
     $('ov').style.display='none';$('flip').disabled=false;$('cal').disabled=false;
     chip('Canlı','var(--ok)');resetSes();loop();
   }catch(e){
@@ -325,8 +333,8 @@ async function startCam(){
     $('start').textContent='Tekrar dene';chip('Kamera kapalı','var(--bad)');
   }
 }
-function stopAll(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.pause();vid.removeAttribute('src');vid.srcObject=null;mode=null}
-function resetSes(){EM={};sScore=null;viewSide=null;Object.assign(ses,{good:0,tot:0,alerts:0,lastT:0,hist:[]});Object.assign(still,{since:0,prev:null,v:1,cool:false})}
+function stopAll(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.pause();vid.removeAttribute('src');vid.srcObject=null;mode=null;if(fileUrl){URL.revokeObjectURL(fileUrl);fileUrl=null}}
+function resetSes(){EM={};sScore=null;viewSide=null;Object.assign(ses,{good:0,tot:0,alerts:0,lastT:0,hist:[],hT:0,hI:1000});Object.assign(still,{since:0,prev:null,v:1,cool:false})}
 async function loop(){
   if(mode!=='cam'&&mode!=='video')return;
   if(!busy&&vid.readyState>=2){busy=true;try{await pose.send({image:vid})}catch(e){}busy=false}
@@ -337,7 +345,7 @@ $('file').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   audio();stopAll();$('ov').style.display='flex';$('ovt').textContent='Model hazırlanıyor…';
   try{await initPose()}catch(_){$('ovt').textContent='Model yüklenemedi. Sayfayı yenileyip tekrar dene.';return}
-  const url=URL.createObjectURL(f);mirror=false;$('cal').disabled=false;
+  const url=fileUrl=URL.createObjectURL(f);mirror=false;$('cal').disabled=false;
   if(f.type.startsWith('video')){
     vid.src=url;vid.loop=true;await vid.play().catch(()=>{});mode='video';
     $('ov').style.display='none';resetSes();chip('Video','var(--ac)');loop();msg('Video analiz ediliyor. 5 sn sabit kalan anlar otomatik çekilir.');
@@ -381,7 +389,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function setFull(on){$('stage').classList.toggle('full',on);document.body.classList.toggle('lock',on)}
 $('full').onclick=()=>setFull(!$('stage').classList.contains('full'));
 $('xFull').onclick=()=>setFull(false);
-$('cal').onclick=()=>{if(last&&!last.side){calib=last;msg('Kalibre edildi: bu duruş senin "dik" referansın.')}else msg('Kalibrasyon için karşıdan, dik otururken bas.')};
+$('cal').onclick=()=>{if(last&&!last.side){calib={neckR:last.neckR,side:false};try{localStorage.setItem('postur.calib',JSON.stringify({neckR:last.neckR,t:Date.now()}))}catch(e){}msg('Kalibre edildi ve bu cihaza kaydedildi: bu duruş senin "dik" referansın.')}else msg('Kalibrasyon için karşıdan, dik otururken bas.')};
+try{const c=JSON.parse(localStorage.getItem('postur.calib')||'null');if(c&&c.neckR>0){calib={neckR:c.neckR,side:false};$('cal').title='Kayıtlı kalibrasyon: '+new Date(c.t).toLocaleDateString('tr-TR')}}catch(e){}
 $('snd').onclick=e=>{soundOn=!soundOn;audio();const b=$('snd');b.classList.toggle('on',soundOn);b.setAttribute('aria-pressed',soundOn);$('sndT').textContent=soundOn?'Ses açık':'Ses kapalı';$('sndW').style.display=soundOn?'':'none'};
 
 function tone(f,d,v){if(!soundOn||!actx)return;try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=v||.15;o.connect(g);g.connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.stop(actx.currentTime+d)}catch(e){}}
@@ -511,8 +520,9 @@ function autoShot(A,l,W,H,now){
 function capture(A){
   let url;try{url=cv.toDataURL('image/jpeg',.85)}catch(e){msg('Fotoğraf alınamadı.');return}
   const d=new Date();
-  shots.unshift({url,side:A.side,score:A.score,M:A.M.map(m=>({n:m.n,v:m.v,u:m.u,s:m.s,lv:m.lv})),t:d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
-  if(shots.length>12)shots.pop();
+  const id=d.getTime();shots.unshift({id,url,side:A.side,score:A.score,M:A.M.map(m=>({n:m.n,v:m.v,u:m.u,s:m.s,lv:m.lv})),t:d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
+  if(shots.length>12){const o=shots.pop();store.del(o.id).catch(()=>{})}
+  store.put(shots[0]).catch(()=>msg('Poz çekildi ama bu cihaza kaydedilemedi (tarayıcı depolaması kapalı ya da dolu).'));
   const f=$('flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')));
   tone(1320,.15,.12);
   if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
@@ -521,10 +531,14 @@ function capture(A){
 }
 function renderShots(){
   $('shotN').textContent=shots.length?shots.length+' poz':'0';
-  if(!shots.length){$('shots').innerHTML='<p class="empty">Henüz poz yok.</p>';return}
-  $('shots').innerHTML='<div class="shots">'+shots.map((s,i)=>`<div class="shot"><img src="${s.url}" alt="${s.side?'Yan':'Ön'} poz"><div class="m"><div class="t"><span>${s.side?'Yan profil':'Karşıdan'}</span><b style="color:${col(s.score)}">${s.score}</b></div><ul>${s.M.slice(0,3).map(m=>`<li><span>${esc(m.n)}</span><span style="color:${col(m.s)}">${m.v.toFixed(m.u==='°'?1:0)}${m.u} ${LV[m.lv]}</span></li>`).join('')}</ul><div class="a"><a href="${s.url}" download="postur-${s.side?'yan':'on'}-${i+1}.jpg">İndir</a><button data-del="${i}">Sil</button></div></div></div>`).join('')+'</div>';
+  if(!shots.length){$('shots').innerHTML='<p class="empty">Henüz poz yok. Pozlar sadece bu cihazda saklanır.</p>';return}
+  const today=new Date().toDateString(),when=s=>{const d=new Date(s.id||Date.now());return d.toDateString()===today?d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('tr-TR',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})};
+  $('shots').innerHTML='<div class="shots">'+shots.map((s,i)=>`<div class="shot"><img src="${s.url}" alt="${s.side?'Yan':'Ön'} poz"><div class="m"><div class="t"><span>${s.side?'Yan profil':'Karşıdan'}</span><b style="color:${col(s.score)}">${s.score}</b></div><div class="dt">${when(s)}</div><ul>${s.M.slice(0,3).map(m=>`<li><span>${esc(m.n)}</span><span style="color:${col(m.s)}">${m.v.toFixed(m.u==='°'?1:0)}${m.u} ${LV[m.lv]}</span></li>`).join('')}</ul><div class="a"><a href="${s.url}" download="postur-${s.side?'yan':'on'}-${i+1}.jpg">İndir</a><button data-del="${i}">Sil</button></div></div></div>`).join('')+'</div><p class="keep">Pozlar sadece bu cihazda, tarayıcıda saklanır. <button id="shotClr">Tümünü sil</button></p>';
 }
-$('shots').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){shots.splice(+b.dataset.del,1);renderShots()}});
+$('shots').addEventListener('click',e=>{
+  if(e.target.id==='shotClr'){if(confirm('Tüm pozlar bu cihazdan silinsin mi? Bu geri alınamaz.')){shots=[];store.clear().catch(()=>{});renderShots()}return}
+  const b=e.target.closest('[data-del]');if(b){const [o]=shots.splice(+b.dataset.del,1);if(o&&o.id)store.del(o.id).catch(()=>{});renderShots()}});
+store.all().then(a=>{if(a&&a.length&&!shots.length){shots=a.sort((x,y)=>y.id-x.id).slice(0,12);renderShots()}}).catch(()=>{});
 
 function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function ui(A){
@@ -547,7 +561,8 @@ function ui(A){
   $('tips').innerHTML=T.map(t=>`<li>${t}</li>`).join('');
   if(mode==='cam'||mode==='video'){
     $('tTot').textContent=fmt(ses.tot);$('tGood').textContent=ses.tot>2000?Math.round(ses.good/ses.tot*100)+'%':'–';$('tAl').textContent=ses.alerts;
-    ses.hist.push(s);if(ses.hist.length>120)ses.hist.shift();
+    // grafik tüm oturumu gösterir: saniyede bir örnek; 160'a ulaşınca ikişer ikişer birleştirip aralığı iki katına çıkar
+    const tn=performance.now();if(!ses.hT||tn-ses.hT>=ses.hI){ses.hT=tn;ses.hist.push(s);if(ses.hist.length>=160){const h=[];for(let i=0;i+1<ses.hist.length;i+=2)h.push((ses.hist[i]+ses.hist[i+1])/2);ses.hist=h;ses.hI*=2}}
     const h=ses.hist,n=h.length;if(n>1){const pts=h.map((v,i)=>`${(i/(n-1)*300).toFixed(1)},${(54-v*.5).toFixed(1)}`).join(' ');
     $('spark').innerHTML=`<line x1="0" x2="300" y1="19" y2="19" stroke="#2fc27a" stroke-dasharray="4 4" opacity=".5"/><polyline points="${pts}" fill="none" stroke="#1cc3b5" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`}
   }
@@ -591,7 +606,7 @@ const EX={
  lunge:{n:'Lunge',v:'yandan',keys:['s','h'],dir:-1,rest:155,act:135,tgt:95,lab:'ön diz',
   val:null,arcs:null,form:null,
   grade:v=>v<=95?'Tam (≈90°)':v<=115?'Yarım':'Sığ',
-  ref:['Altta ön diz ≈90°, ön uyluk yere yakın paralel; arka diz yere yaklaşır.','Gövde dik kalır; öne 20°den fazla eğilme.','Ön diz ayak ucunun hizasında, içe kapanmadan.','Kamera: tam yandan, iki bacak da görünsün.']},
+  ref:['Altta ön diz ≈90°, ön uyluk yere yakın paralel; arka diz yere yaklaşır.','Gövde dik kalır; öne 20°den fazla eğilme.','Ön diz ayak ucunun hizasında, içe kapanmadan.','Kamera: tam yandan; en az bir bacağın kalça, diz ve ayak bileği görünsün.']},
  plank:{n:'Plank',v:'yandan',keys:['s','h','a'],hold:true,lab:'gövde çizgisi',pos:flat,posMsg:'Plank pozisyonuna geç: vücudun yere yakın yatay olsun; süre o zaman başlar',
   val:g=>a3(g.s,g.h,g.a),arcs:g=>[[g.s,g.h,g.a]],
   form:g=>{const i=[];bodyLine(g,i);return i},
@@ -603,14 +618,17 @@ EX.press.custom=(l,W,H)=>{const L={},R={};for(const j in SD.L){L[j]=P(l,SD.L[j],
   const aL=a3(L.s,L.e,L.w),aR=a3(R.s,R.e,R.w),i=[];if(Math.abs(aL-aR)>20)i.push('Kollar dengesiz açılıyor ('+Math.abs(aL-aR).toFixed(0)+'° fark)');
   return{ok,v:(aL+aR)/2,arcs:[[L.s,L.e,L.w],[R.s,R.e,R.w]],iss:i,miss:'İki kol ve omuz görünsün'}};
 EX.lunge.custom=(l,W,H)=>{const L={},R={};for(const j in SD.L){L[j]=P(l,SD.L[j],W,H);R[j]=P(l,SD.R[j],W,H)}
-  const ok=L.h.v>.4&&L.k.v>.4&&L.a.v>.4&&R.h.v>.4&&R.k.v>.4&&R.a.v>.4;
-  const kL=a3(L.h,L.k,L.a),kR=a3(R.h,R.k,R.a),f=kL<kR?L:R,s=L.s.v>R.s.v?L.s:R.s,t=fromV(f.h,s),i=[];if(t>20)i.push('Gövdeyi dik tut ('+t.toFixed(0)+'° öne)');
-  return{ok,v:Math.min(kL,kR),arcs:[[f.h,f.k,f.a],f===L?[R.h,R.k,R.a]:[L.h,L.k,L.a]],iss:i,miss:'İki bacak da görünsün'}};
+  // yandan çekimde uzak bacak çoğu zaman gizlenir: en az bir bacağın kalça–diz–ayak bileği yeterli; ikisi görünüyorsa daha bükük olan (ön) diz ölçülür
+  const kn=g=>a3(g.h,g.k,g.a),legs=[L,R].filter(g=>g.h.v>.4&&g.k.v>.4&&g.a.v>.4);
+  if(!legs.length)return{ok:false,miss:'Kalça, diz ve ayak bileği görünsün; kameraya tam yandan dur'};
+  const f=legs.length>1&&kn(legs[1])<kn(legs[0])?legs[1]:legs[0],o=legs.find(g=>g!==f),s=L.s.v>R.s.v?L.s:R.s,i=[];
+  if(s.v>.4){const t=fromV(f.h,s);if(t>20)i.push('Gövdeyi dik tut ('+t.toFixed(0)+'° öne)')}
+  return{ok:true,v:kn(f),arcs:o?[[f.h,f.k,f.a],[o.h,o.k,o.a]]:[[f.h,f.k,f.a]],iss:i}};
 
 function renderExs(){$('exs').innerHTML=Object.entries(EX).map(([k,e])=>`<button data-ex="${k}" class="${k===ex?'sel':''}">${e.n}<small>${e.v}</small></button>`).join('');
   const e=EX[ex];$('fRefT').textContent=e.n+' — doğru form';$('fRef').innerHTML=e.ref.map(t=>`<li>${t}</li>`).join('');
   $('fFullL').textContent=e.hold?'iyi formda sn':'tam tekrar';$('fCnt').nextElementSibling.textContent=e.hold?'toplam sn':'tekrar';$('fAngL').textContent=e.free?'açı':(e.lab+' açısı')}
-function resetSet(){Object.assign(FS,{reps:[],phase:'rest',ext:null,ema:null,hold:0,holdGood:0,lastT:0,issues:new Set()});$('fCnt').textContent='0';$('fFull').textContent='0';$('fAng').textContent='–';$('fSum').textContent='';$('fReps').innerHTML='<p class="empty">Henüz tekrar yok.</p>';$('fFb').textContent=EX[ex].free?'Eklem açıları görüntüde canlı yazılır.':EX[ex].n+': kameraya '+EX[ex].v+' dur ve başla.'}
+function resetSet(){Object.assign(FS,{reps:[],phase:'rest',ext:null,ema:null,hold:0,holdGood:0,lastT:0,issues:new Set()});$('fCnt').textContent='0';$('fFull').textContent='0';$('fAng').textContent='–';$('fSum').textContent='';$('fReps').innerHTML='<p class="empty">Henüz tekrar yok.</p>';$('fFb').style.color='';$('fFb').textContent=EX[ex].free?'Eklem açıları görüntüde canlı yazılır.':EX[ex].n+': kameraya '+EX[ex].v+' dur ve başla.'}
 $('exs').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;ex=b.dataset.ex;renderExs();resetSet()});
 $('fReset').onclick=resetSet;
 function hudSync(){$('hud').style.display='flex';$('hC').textContent=$('fCnt').textContent;$('hA').textContent=$('fAng').textContent;$('hT').textContent=$('fFb').textContent;$('hT').style.color=$('fFb').style.color==='var(--bad)'?'#ff8a80':''}
@@ -640,8 +658,8 @@ function fitFrame(l,W,H,now){
     return;
   }
   let ok,v,arcs,iss;
-  if(e.custom){const r=e.custom(l,W,H);ok=r.ok;v=r.v;arcs=r.arcs;iss=r.iss;if(!ok){$('fFb').textContent=r.miss;return}}
-  else{const g=limb(l,W,H,e.keys);ok=g.ok;if(!ok){$('fFb').textContent='Gerekli eklemler görünmüyor; kameraya '+e.v+' dur, tüm vücudun kadrajda olsun.';return}if(e.pos&&!e.pos(g)){FS.phase='rest';FS.ema=null;FS.lastT=0;$('fFb').style.color='';$('fFb').textContent=e.posMsg;return}
+  if(e.custom){const r=e.custom(l,W,H);ok=r.ok;v=r.v;arcs=r.arcs;iss=r.iss;if(!ok){$('fFb').style.color='';$('fFb').textContent=r.miss;return}}
+  else{const g=limb(l,W,H,e.keys);ok=g.ok;if(!ok){$('fFb').style.color='';$('fFb').textContent='Gerekli eklemler görünmüyor; kameraya '+e.v+' dur, tüm vücudun kadrajda olsun.';return}if(e.pos&&!e.pos(g)){FS.phase='rest';FS.ema=null;FS.lastT=0;$('fFb').style.color='';$('fFb').textContent=e.posMsg;return}
     v=e.val(g);arcs=e.arcs(g);iss=e.form(g)}
   FS.ema=FS.ema==null?v:FS.ema+.45*(v-FS.ema);const val=FS.ema;
   arcs.forEach(([a,b,c],i)=>{const an=a3(a,b,c);ctx.save();if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}arc(a,b,c,W,i?'rgba(255,255,255,.7)':'#ffd23f');ctx.restore();const m=mx(b,W);label(m.x+(i?0:W/12),m.y-(i?W/16:0),an.toFixed(0)+'°',W,i?'#fff':'#ffd23f')});
@@ -672,7 +690,7 @@ function finishRep(e,now){
   $('fCnt').textContent=n;$('fFull').textContent=f;$('fSum').textContent='ort. '+avg.toFixed(0)+'° · en iyi '+(e.dir<0?Math.min(...FS.reps.map(r=>r.ext)):Math.max(...FS.reps.map(r=>r.ext))).toFixed(0)+'°';
   $('fReps').innerHTML='<table class="reps"><thead><tr><th></th><th>#</th><th>Açı</th><th>Değerlendirme</th><th>Süre</th></tr></thead><tbody>'+FS.reps.map((r,i)=>[r,i]).reverse().map(([r,i])=>`<tr><td>${r.img?`<img src="${r.img}" alt="">`:''}</td><td class="n">${i+1}</td><td class="n" style="color:${r.full?'var(--ok)':'var(--warn)'}">${r.ext.toFixed(0)}°</td><td>${esc(r.g)}${r.iss.length?`<br><small style="color:var(--bad)">${r.iss.map(esc).join('<br>')}</small>`:''}</td><td class="n">${r.dur.toFixed(1)} sn</td></tr>`).join('')+'</tbody></table>';
 }
-window.__postur={feed:onRes,setMode:m=>{mode=m},app:setApp,ex:k=>{ex=k;renderExs();resetSet()}};
+window.__postur={feed:onRes,setMode:m=>{mode=m},app:setApp,ex:k=>{ex=k;renderExs();resetSet()},shot:()=>{if(lastA)capture(lastA);return !!lastA}};
 }
 </script>
 </body>

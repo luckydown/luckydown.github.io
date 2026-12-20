@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Postür — otomatik test</title>
+<style>
+body{margin:20px;background:#081619;color:#e9f4f3;font:15px/1.5 system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 4px}p{margin:0 0 14px;color:#93b3b5}
+table{border-collapse:collapse;width:100%;max-width:900px}
+th,td{padding:7px 10px;border-top:1px solid #1e3b40;text-align:left;vertical-align:top}
+thead th{border-top:0;color:#93b3b5;font-weight:600}
+.ok{color:#2fc27a;font-weight:700}.bad{color:#ff6b5e;font-weight:700}
+#sum{font-size:18px;font-weight:800;color:#e9f4f3}
+iframe{width:390px;height:720px;border:1px solid #1e3b40;border-radius:12px;margin-top:18px}
+</style>
+</head>
+<body>
+<h1>Postür — otomatik test</h1>
+<p>Kamerasız test: uygulamaya sahte poz noktaları (MediaPipe landmark) beslenir, tekrar sayımı, süre ve açılar kontrol edilir. Gerçek cihaz testinin yerini tutmaz.</p>
+<p id="sum">Çalışıyor…</p>
+<table><thead><tr><th>Senaryo</th><th>Beklenen</th><th>Sonuç</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<iframe id="app" src="index.html" title="Test edilen uygulama"></iframe>
+<script>
+(async()=>{
+const fr=document.getElementById('app'),rows=document.getElementById('rows'),results=[];
+const loaded=()=>new Promise(r=>fr.addEventListener('load',r,{once:true}));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+await loaded();
+let W,D,A,img;
+function bind(){W=fr.contentWindow;D=fr.contentDocument;A=W.__postur;img=D.createElement('canvas');img.width=800;img.height=800;const c=img.getContext('2d');c.fillStyle='#333';c.fillRect(0,0,800,800)}
+bind();await wait(500); // kayıtlı pozların yüklenmesini bekle
+const txt=id=>D.getElementById(id).textContent;
+
+// p: {landmarkIndex:[x,y]}. Sol taraf noktaları sağ tarafa düşük görünürlükle kopyalanır (yandan çekimde uzak taraf);
+// p'de açıkça verilen sağ taraf noktaları tam görünür sayılır.
+const MAP={11:12,13:14,15:16,23:24,25:26,27:28};
+function lm(p){const l=Array.from({length:33},()=>({x:.5,y:.5,visibility:.1}));
+  for(const k in MAP)if(p[k])l[MAP[k]]={x:p[k][0],y:p[k][1],visibility:.3};
+  for(const k in p)l[k]={x:p[k][0],y:p[k][1],visibility:1};return l}
+const feed=(p,n=12)=>{for(let i=0;i<n;i++)A.feed({image:img,poseLandmarks:lm(p)})};
+const feedFor=(p,ms)=>{const t=performance.now();while(performance.now()-t<ms)A.feed({image:img,poseLandmarks:lm(p)})};
+function check(name,expect,got,pass){results.push(pass);rows.insertAdjacentHTML('beforeend',`<tr><td>${name}</td><td>${expect}</td><td>${got}</td><td class="${pass?'ok':'bad'}">${pass?'✓ geçti':'✗ kaldı'}</td></tr>`)}
+const reset=k=>{A.app('fit');A.ex(k)};
+
+A.setMode('img');
+
+// --- Fitness ---
+const stand={11:[.5,.3],23:[.5,.55],25:[.5,.72],27:[.5,.9]};
+const armDown={13:[.5,.45],15:[.5,.6]},armUp={13:[.5,.45],15:[.58,.38]};
+
+reset('squat');
+const sqUp={11:[.5,.25],23:[.5,.5],25:[.52,.7],27:[.5,.9]},sqDn={11:[.42,.4],23:[.4,.62],25:[.6,.66],27:[.5,.9]};
+for(let r=0;r<3;r++){feed(sqUp);feed(sqDn)}feed(sqUp);
+check('Squat: yandan 3 derin tekrar','3 tekrar, 3 tam',txt('fCnt')+' tekrar, '+txt('fFull')+' tam',txt('fCnt')==='3'&&txt('fFull')==='3');
+
+reset('pushup');
+const top={11:[.3,.5],13:[.3,.625],15:[.3,.75],23:[.55,.53],25:[.7,.545],27:[.85,.56]};
+const bot={11:[.3,.66],13:[.38,.71],15:[.3,.76],23:[.55,.64],25:[.7,.62],27:[.85,.6]};
+for(let r=0;r<3;r++){feed(top);feed(bot)}feed(top);
+check('Şınav: yatay 3 tekrar','3 tekrar, 3 tam',txt('fCnt')+' tekrar, '+txt('fFull')+' tam',txt('fCnt')==='3'&&txt('fFull')==='3');
+
+reset('pushup');
+for(let r=0;r<3;r++){feed({...stand,...armDown});feed({...stand,...armUp})}feed({...stand,...armDown});
+check('Şınav: ayakta kol bükme sayılmaz','0 tekrar',txt('fCnt')+' tekrar',txt('fCnt')==='0');
+
+reset('pushup');
+feed(top);feed(bot);feed({...stand,...armDown});feed(top);
+check('Şınav: altta ayağa kalkınca yarım tekrar silinir','0 tekrar',txt('fCnt')+' tekrar',txt('fCnt')==='0');
+
+reset('plank');
+feedFor(stand,1500);
+check('Plank: ayakta dururken süre işlemez','0 sn',txt('fCnt')+' sn',txt('fCnt')==='0');
+feedFor(top,3000); // süre gerçek zamanla işler; yavaş karelerde kare başına en fazla 300 ms sayıldığı için payı geniş tut
+check('Plank: 3 sn yatay, form iyi','≥2 sn, hepsi iyi formda',txt('fCnt')+' sn, '+txt('fFull')+' iyi',+txt('fCnt')>=2&&txt('fFull')===txt('fCnt'));
+
+reset('curl');
+for(let r=0;r<3;r++){feed({...stand,...armDown});feed({...stand,...armUp})}feed({...stand,...armDown});
+check('Biceps curl: ayakta 3 tekrar','3 tekrar, 3 tam',txt('fCnt')+' tekrar, '+txt('fFull')+' tam',txt('fCnt')==='3'&&txt('fFull')==='3');
+
+reset('lunge');
+const luUp={11:[.5,.3],23:[.5,.5],25:[.5,.7],27:[.5,.9]},luDn={11:[.5,.42],23:[.5,.62],25:[.64,.64],27:[.6,.9]};
+for(let r=0;r<2;r++){feed(luUp);feed(luDn)}feed(luUp);
+check('Lunge: sadece yakın bacak görünür (uzak bacak gizli)','2 tekrar, 2 tam',txt('fCnt')+' tekrar, '+txt('fFull')+' tam',txt('fCnt')==='2'&&txt('fFull')==='2');
+
+reset('press');
+const pr=(e,w)=>({11:[.4,.4],13:e,15:w,12:[.6,.4],14:[1-e[0],e[1]],16:[1-w[0],w[1]],23:[.42,.75],24:[.58,.75]});
+const prDn=pr([.3,.42],[.3,.3]),prUp=pr([.38,.28],[.37,.15]);
+for(let r=0;r<2;r++){feed(prDn);feed(prUp)}feed(prDn);
+check('Omuz press: karşıdan 2 tekrar','2 tekrar, 2 tam',txt('fCnt')+' tekrar, '+txt('fFull')+' tam',txt('fCnt')==='2'&&txt('fFull')==='2');
+
+// --- Postür ---
+A.app('posture');
+const metric=name=>{const m=txt('metrics').match(new RegExp(name+'([\\d.]+)°'));return m?+m[1]:NaN};
+const front=dy=>({0:[.5,.3],7:[.45,.31],8:[.55,.31],11:[.4,.45],12:[.6,.45+dy],23:[.42,.75],24:[.58,.75]});
+feed(front(0),1);
+let v=metric('Omuz eğimi');
+check('Postür karşıdan: omuzlar düz','Omuz eğimi < 2° (Normal)',v+'°',v<2);
+feed(front(Math.tan(5*Math.PI/180)*.2),1);
+v=metric('Omuz eğimi');
+check('Postür karşıdan: sağ omuz 5° aşağıda','Omuz eğimi 4–7° (Orta)',v+'°',v>=4&&v<7&&/Orta/.test(txt('metrics')));
+const r30=30*Math.PI/180;
+feed({0:[.62,.35],7:[.5+Math.sin(r30)*.12,.45-Math.cos(r30)*.12],11:[.5,.45],23:[.5,.75]},1);
+v=metric('Boyun öne eğimi');
+check('Postür yandan: baş 30° önde','Yan profil, boyun eğimi ≈30° (Orta)',txt('view').split('·')[0]+', '+v+'°',/yan profil/.test(txt('view'))&&Math.abs(v-30)<1);
+
+// --- Kalıcı kayıt ---
+feed(front(0),1);
+const before=D.querySelectorAll('.shot').length;
+A.shot();await wait(300);
+fr.src='index.html?r='+Date.now();await loaded();bind();await wait(500);
+const after=D.querySelectorAll('.shot').length;
+check('Poz kaydı: sayfa yenilenince kaybolmaz',(before+1)+' poz',after+' poz',after===Math.min(before+1,12));
+const del=D.querySelector('[data-del="0"]');if(del){del.click();await wait(300)}  // test pozunu temizle
+
+const ok=results.filter(Boolean).length;
+const s=document.getElementById('sum');s.textContent=ok+' / '+results.length+' geçti';s.className=ok===results.length?'ok':'bad';
+document.title=(ok===results.length?'GEÇTİ ':'KALDI ')+ok+'/'+results.length;
+window.__testDone={ok,total:results.length};
+})().catch(e=>{document.getElementById('sum').textContent='Test hata verdi: '+e.message;document.getElementById('sum').className='bad';window.__testDone={error:e.message}});
+</script>
+</body>
+</html>
