@@ -20,7 +20,7 @@ Kullanıcıyla Türkçe konuş; arayüz metinleri Türkçe.
   - `autoShot()` 5 sn hareketsizlikte (`HOLD`, `STILL_V`, `MOVE_V`) otomatik poz çeker; `capture()` / `renderShots()`.
   - Uyarı: 30 sn sürekli skor < 50.
 - **Fitness modu**
-  - Hareketler `EX` nesnesinde (squat, pushup, curl, press, lunge, plank, free). Her biri: `keys`, `dir` (-1 açı azalırken aktif), `rest`/`act`/`tgt` eşikleri, `val`, `arcs`, `form`, `grade`, `ref` (form notları). `press` ve `lunge` iki taraflı olduğu için `custom()` kullanıyor.
+  - Hareketler `EX` nesnesinde (squat, pushup, curl, press, lunge, plank, free). Her biri: `keys`, `dir` (-1 açı azalırken aktif), `rest`/`act`/`tgt` eşikleri, `val`, `arcs`, `form`, `grade`, `ref` (form notları), isteğe bağlı `pos`/`posMsg` (pozisyon ön koşulu: `pushup` ve `plank` için `flat` — omuz–ayak bileği çizgisi dikeyle `FLAT`=55°'den büyük açı yapmalı; değilse sayım/süre durur, tekrar durumu sıfırlanır). `press` ve `lunge` iki taraflı olduğu için `custom()` kullanıyor.
   - `fitFrame()` açıları çizer ve tekrar durum makinesini (`FS.phase` rest/act) çalıştırır; `finishRep()` tekrarı en uç anın fotoğrafıyla listeler. `hudSync()` sahnedeki büyük göstergeyi günceller.
 - Yardımcılar: `a3()` üç nokta iç açısı, `fromV()` dikeyle açı, `tiltH()` yatayla açı. Koordinatlar piksel (landmark × W/H).
 - Ön kamerada görüntü aynalı çiziliyor (`mirror`); canvas'a yazı yazarken `mx()` ile x'i çevir.

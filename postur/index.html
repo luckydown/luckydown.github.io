@@ -565,6 +565,8 @@ function limb(l,W,H,keys){
 }
 // hip'in omuz–ayak bileği çizgisine göre konumu: + sarkma, - kalça yukarı
 function lineDev(g){const t=(g.h.x-g.s.x)/((g.a.x-g.s.x)||1),y=g.s.y+t*(g.a.y-g.s.y);return (g.h.y-y)/Math.hypot(g.a.x-g.s.x,g.a.y-g.s.y)}
+// şınav/plank: omuz–ayak bileği çizgisi yere yakın yatay olmalı (dikeyle açı); ayakta dururken sayım yapılmaz
+const FLAT=55,flat=g=>fromV(g.s,g.a)>FLAT;
 function bodyLine(g,i){const b=a3(g.s,g.h,g.a);if(b<160){const d=lineDev(g);i.push(d>0?'Kalça sarkıyor; karnını sık, vücut düz bir çizgi olsun':'Kalça çok yukarıda; vücudu düz çizgiye indir')}return b}
 const EX={
  squat:{n:'Squat',v:'yandan',keys:['s','h','k','a'],dir:-1,rest:155,act:135,tgt:90,lab:'diz',
@@ -572,11 +574,11 @@ const EX={
   form:g=>{const i=[],t=fromV(g.h,g.s);if(t>50)i.push('Gövde çok öne eğik ('+t.toFixed(0)+'°); göğsü kaldır');return i},
   grade:v=>v<=90?'Paralel ya da derin':v<=110?'Yarım squat':'Çeyrek squat',
   ref:['Paralel squat: uyluk yere paralel, diz iç açısı ≈90° ya da altı. Kalça diz hizasına ya da biraz altına iner.','Diz 90–110° arası yarım, 110° üstü çeyrek squat sayılır.','Gövde öne eğilebilir ama sırt düz kalmalı; gövde ile kaval kemiği yaklaşık paralel olmalı.','Dizler ayak uçlarıyla aynı yöne baksın; içe kapanmasın (bunu karşıdan çekimle kontrol et).','Kamera: tam yandan, baştan ayağa vücut görünsün.']},
- pushup:{n:'Şınav',v:'yandan',keys:['s','e','w','h','a'],dir:-1,rest:150,act:125,tgt:90,lab:'dirsek',
+ pushup:{n:'Şınav',v:'yandan',keys:['s','e','w','h','a'],dir:-1,rest:150,act:125,tgt:90,lab:'dirsek',pos:flat,posMsg:'Şınav pozisyonuna geç: vücudun yere yakın yatay olsun',
   val:g=>a3(g.s,g.e,g.w),arcs:g=>[[g.s,g.e,g.w],[g.s,g.h,g.a]],
   form:g=>{const i=[];bodyLine(g,i);return i},
   grade:v=>v<=90?'Tam (≤90°)':v<=110?'Yarım':'Çok sığ',
-  ref:['Tam şınav: altta dirsek en az 90° bükülür, üstte kollar tamamen açılır.','Omuz, kalça ve ayak bileği düz bir çizgide kalır (≈170–180°).','Dirsekler gövdeye yakın; omuz hizasına açılmasın.','Kamera: tam yandan, yere yakın yükseklikte.']},
+  ref:['Tam şınav: altta dirsek en az 90° bükülür, üstte kollar tamamen açılır.','Omuz, kalça ve ayak bileği düz bir çizgide kalır (≈170–180°).','Dirsekler gövdeye yakın; omuz hizasına açılmasın.','Kamera: tam yandan, yere yakın yükseklikte. Tekrarlar sadece vücut yere yakın yatayken sayılır.']},
  curl:{n:'Biceps curl',v:'yandan',keys:['s','e','w','h'],dir:-1,rest:140,act:100,tgt:55,lab:'dirsek',
   val:g=>a3(g.s,g.e,g.w),arcs:g=>[[g.s,g.e,g.w],[g.h,g.s,g.e]],
   form:g=>{const i=[],sh=a3(g.h,g.s,g.e),t=fromV(g.h,g.s);if(sh>30)i.push('Dirsek öne kaçıyor ('+sh.toFixed(0)+'°); üst kolu gövdeye sabitle');if(t>12)i.push('Gövdeyle sallanıyorsun; ağırlığı hafiflet');return i},
@@ -590,10 +592,10 @@ const EX={
   val:null,arcs:null,form:null,
   grade:v=>v<=95?'Tam (≈90°)':v<=115?'Yarım':'Sığ',
   ref:['Altta ön diz ≈90°, ön uyluk yere yakın paralel; arka diz yere yaklaşır.','Gövde dik kalır; öne 20°den fazla eğilme.','Ön diz ayak ucunun hizasında, içe kapanmadan.','Kamera: tam yandan, iki bacak da görünsün.']},
- plank:{n:'Plank',v:'yandan',keys:['s','h','a'],hold:true,lab:'gövde çizgisi',
+ plank:{n:'Plank',v:'yandan',keys:['s','h','a'],hold:true,lab:'gövde çizgisi',pos:flat,posMsg:'Plank pozisyonuna geç: vücudun yere yakın yatay olsun; süre o zaman başlar',
   val:g=>a3(g.s,g.h,g.a),arcs:g=>[[g.s,g.h,g.a]],
   form:g=>{const i=[];bodyLine(g,i);return i},
-  ref:['Omuz, kalça ve ayak bileği düz bir çizgide: gövde çizgisi ≈165–180°.','Kalça sarkmasın, yukarı da kalkmasın; karın ve kalça sıkı.','Dirsekler omuzların altında.','Sayaç sadece form doğruyken süreyi iyi say.']},
+  ref:['Omuz, kalça ve ayak bileği düz bir çizgide: gövde çizgisi ≈165–180°.','Kalça sarkmasın, yukarı da kalkmasın; karın ve kalça sıkı.','Dirsekler omuzların altında.','Süre sadece vücut yere yakın yatayken işler; form doğruyken geçen süre ayrıca "iyi formda" sayılır.']},
  free:{n:'Serbest',v:'her açı',free:true,lab:'',ref:['Tüm ana eklemlerin (dirsek, omuz, kalça, diz) iç açıları canlı gösterilir.','Esneklik ya da hareket açıklığı ölçmek için kullan: en uç noktada 2–3 saniye dur.','Kamera hareket düzlemine dik dursun: öne-arkaya hareket için yandan, yana açma için karşıdan çek.']}
 };
 EX.press.custom=(l,W,H)=>{const L={},R={};for(const j in SD.L){L[j]=P(l,SD.L[j],W,H);R[j]=P(l,SD.R[j],W,H)}
@@ -639,7 +641,8 @@ function fitFrame(l,W,H,now){
   }
   let ok,v,arcs,iss;
   if(e.custom){const r=e.custom(l,W,H);ok=r.ok;v=r.v;arcs=r.arcs;iss=r.iss;if(!ok){$('fFb').textContent=r.miss;return}}
-  else{const g=limb(l,W,H,e.keys);ok=g.ok;if(!ok){$('fFb').textContent='Gerekli eklemler görünmüyor; kameraya '+e.v+' dur, tüm vücudun kadrajda olsun.';return}v=e.val(g);arcs=e.arcs(g);iss=e.form(g)}
+  else{const g=limb(l,W,H,e.keys);ok=g.ok;if(!ok){$('fFb').textContent='Gerekli eklemler görünmüyor; kameraya '+e.v+' dur, tüm vücudun kadrajda olsun.';return}if(e.pos&&!e.pos(g)){FS.phase='rest';FS.ema=null;FS.lastT=0;$('fFb').style.color='';$('fFb').textContent=e.posMsg;return}
+    v=e.val(g);arcs=e.arcs(g);iss=e.form(g)}
   FS.ema=FS.ema==null?v:FS.ema+.45*(v-FS.ema);const val=FS.ema;
   arcs.forEach(([a,b,c],i)=>{const an=a3(a,b,c);ctx.save();if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}arc(a,b,c,W,i?'rgba(255,255,255,.7)':'#ffd23f');ctx.restore();const m=mx(b,W);label(m.x+(i?0:W/12),m.y-(i?W/16:0),an.toFixed(0)+'°',W,i?'#fff':'#ffd23f')});
   const dt=FS.lastT?Math.min(now-FS.lastT,300):0;FS.lastT=now;
